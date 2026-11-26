@@ -73,7 +73,7 @@ class Race implements Endpoint {
 
         // provide information about signed in users
 
-        // transport: 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared;
+        // transport: 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared; 4 = Cars;
         // accommodation: 0 = No; 1 = Yes; 2 = Auto Yes;
         $result["everyone"] = Database::fetch_assoc_all("
             SELECT

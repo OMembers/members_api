@@ -17,6 +17,7 @@ require_once __DIR__ . "/endpoints/user.php";
 require_once __DIR__ . "/endpoints/race.php";
 require_once __DIR__ . "/endpoints/system.php";
 require_once __DIR__ . "/endpoints/finances.php";
+require_once __DIR__ . "/endpoints/cars.php";
 
 use Pecee\SimpleRouter\SimpleRouter as Router;
 
@@ -42,6 +43,7 @@ Router::partialGroup("/{clubname}", function ($clubname) {
         Race::init();
         System::init();
         Finances::init();
+        Cars::init();
     });
 
     // clubname must not be "clubs" to allow /clubs route
