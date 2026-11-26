@@ -920,7 +920,9 @@ paths:
         registration is still open. When it is closed (or the race is
         cancelled), only race managers (admin, registrator, finance, big
         manager, race leader) may change cars. `can_add`, `can_edit` and
-        `can_remove` reflect what the logged-in user may do.
+        `can_remove` reflect what the logged-in user may do. All car
+        endpoints return `404` ("Race cars are not available for this club.")
+        when the club's members installation does not have race cars yet.
       parameters:
         - $ref: "#/components/parameters/Club"
         - $ref: "#/components/parameters/RaceId"

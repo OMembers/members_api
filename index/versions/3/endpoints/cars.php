@@ -47,6 +47,7 @@ class Cars implements Endpoint {
     }
 
     public static function cars($race_id) {
+        static::require_available();
         $race = static::require_race($race_id);
 
         $is_open = static::is_open($race);
@@ -91,6 +92,7 @@ class Cars implements Endpoint {
     }
 
     public static function car_add($race_id) {
+        static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
@@ -128,6 +130,7 @@ class Cars implements Endpoint {
     }
 
     public static function car_edit($race_id, $car_id) {
+        static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
@@ -150,6 +153,7 @@ class Cars implements Endpoint {
     }
 
     public static function car_delete($race_id, $car_id) {
+        static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
@@ -161,6 +165,7 @@ class Cars implements Endpoint {
     }
 
     public static function enrol($race_id, $car_id) {
+        static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
@@ -199,6 +204,7 @@ class Cars implements Endpoint {
     }
 
     public static function person_remove($race_id, $car_id, $person_id) {
+        static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
@@ -225,6 +231,13 @@ class Cars implements Endpoint {
 
     // ------------------------------------------------------------------------
     // helpers
+
+    private static function require_available() {
+        // clubs which did not upgrade members yet do not define the tables
+        if (Tables::$TBL_RACE_CARS === null || Tables::$TBL_RACE_CAR_PEOPLE === null) {
+            throw new ApiException("Race cars are not available for this club.", 404);
+        }
+    }
 
     private static function require_race($race_id) {
         $race = Database::fetch_assoc("SELECT `id`, `transport`, `vedouci`, `cancelled`, `datum`, `prihlasky`, `prihlasky1`, `prihlasky2`, `prihlasky3`, `prihlasky4`, `prihlasky5` FROM `" . Tables::$TBL_RACE . "` WHERE `id` = ?", $race_id);

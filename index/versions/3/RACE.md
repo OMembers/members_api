@@ -338,6 +338,7 @@ Preteky s dopravou typu `4` ("Autá", `transport == 4` v `TBL_RACE`) majú vlast
 
 ## Pravidlá
 
+- **Dostupnosť:** ak klub ešte nemá aktualizovaný members (v `_tables.php` chýba `TBL_RACE_CARS` alebo `TBL_RACE_CAR_PEOPLE`), všetky tieto endpointy vrátia `404` ("Race cars are not available for this club."). Ostatné endpointy fungujú normálne.
 - **Preteky:** musia existovať (inak `404`) a mať `transport == 4` pri zapnutej doprave (`g_enable_race_transport`), inak `400`. Zápisy (všetky `POST`) nesmú byť na zrušené preteky (`RaceUtils::require_race_is_not_cancelled`, `404`).
 - **Otvorené (`open`):** prihlášky na preteky ešte nie sú uzavreté — `RaceUtils::get_time_to_registration($race_id) != 0`.
 - **Správca pretekov (admin):** `policy_adm`, `policy_regs`, `policy_fin`, `policy_mng_big` alebo vedúci pretekov (`vedouci`). Po uzávierke môže meniť autá len správca, ostatní dostanú `403`.
