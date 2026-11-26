@@ -314,3 +314,170 @@ Bez JSON tela — HTTP `302` presmerovanie.
   }
 ]
 ```
+
+---
+
+# `Cars` — autá na preteky
+
+Súbor: `endpoints/cars.php`
+
+Preteky s dopravou typu `4` ("Autá", `transport == 4` v `TBL_RACE`) majú vlastný zoznam áut, do ktorých sa ľudia zapisujú. Pravidlá sú prevzaté z webu members (`www/common_race_cars.inc.php`, `www/race_cars_exc.php`), okrem km a financií (tie sú len na webe). Všetky endpointy vyžadujú prihlásenie; verejný `GET /race/{race_id}` dáta o autách neobsahuje.
+
+## Registrácia routes (`init()`)
+
+| Metóda | Cesta                                                    | Handler         | Auth |
+| ------ | -------------------------------------------------------- | --------------- | ---- |
+| GET    | `/race/{race_id}/cars`                                   | `cars`          | áno  |
+| POST   | `/race/{race_id}/cars`                                   | `car_add`       | áno  |
+| POST   | `/race/{race_id}/car/{car_id}`                           | `car_edit`      | áno  |
+| POST   | `/race/{race_id}/car/{car_id}/delete`                    | `car_delete`    | áno  |
+| POST   | `/race/{race_id}/car/{car_id}/enrol`                     | `enrol`         | áno  |
+| POST   | `/race/{race_id}/car/{car_id}/person/{person_id}/remove` | `person_remove` | áno  |
+
+`{race_id}`, `{car_id}` a `{person_id}` sú obmedzené na číselné hodnoty (`[0-9]+`). `{person_id}` je id záznamu v aute (`people[].id`), nie id používateľa.
+
+## Pravidlá
+
+- **Preteky:** musia existovať (inak `404`) a mať `transport == 4` pri zapnutej doprave (`g_enable_race_transport`), inak `400`. Zápisy (všetky `POST`) nesmú byť na zrušené preteky (`RaceUtils::require_race_is_not_cancelled`, `404`).
+- **Otvorené (`open`):** prihlášky na preteky ešte nie sú uzavreté — `RaceUtils::get_time_to_registration($race_id) != 0`.
+- **Správca pretekov (admin):** `policy_adm`, `policy_regs`, `policy_fin`, `policy_mng_big` alebo vedúci pretekov (`vedouci`). Po uzávierke môže meniť autá len správca, ostatní dostanú `403`.
+- **Úprava/zmazanie auta:** vodič alebo ten, kto auto pridal, kým je otvorené; správca vždy. Inak `403`.
+- **Odobratie človeka z auta:** kým je otvorené — on sám, ten, kto ho zapísal, vodič alebo tvorca auta, alebo malý tréner pre členov svojej skupiny (`chief_id`); správca vždy. Inak `403`.
+- **Zápis do auta:** ktokoľvek prihlásený môže zapísať seba, člena alebo externistu, kým je otvorené; správca aj po uzávierke.
+- **Obmedzenia:**
+  - člen môže byť v jednom aute na preteky len raz (ako vodič alebo spolujazdec), inak `409`;
+  - do plného auta (`occupied >= seats`) sa zapísať nedá, `409`; počet miest sa nedá znížiť pod počet zapísaných, `409`;
+  - `seats` je počet voľných miest bez vodiča, `1`–`8`, inak `400`;
+  - člen (`driver_user_id`, `user_id`) musí existovať a nesmie byť skrytý (`hidden = 0`), inak `404`;
+  - meno externistu sa orezáva o medzery, nesmie byť prázdne (`400`) a skracuje sa na 100 znakov; poznámka sa orezáva a skracuje na 255 znakov;
+  - auto aj človek musia patriť k daným pretekom (a autu), inak `404`.
+- Mená členov sa vracajú ako "meno priezvisko" (`jmeno prijmeni`), externisti ako uložený text. Text sa ukladá a vracia bez úprav (HTML nie je escapované) — klient ho musí zobrazovať ako text.
+
+## Formát requestov a odpovedí (JSON)
+
+### `GET /race/{race_id}/cars`
+
+**Output:**
+
+```json
+{
+  "open": true,
+  "can_add": true,
+  "cars": [
+    {
+      "id": 3,
+      "driver": { "user_id": 12, "name": "Ján Novák" },
+      "seats": 3,
+      "occupied": 2,
+      "note": "Odchod o 7:00 od klubovne",
+      "created_by": 12,
+      "can_edit": true,
+      "people": [
+        { "id": 10, "user_id": 15, "name": "Eva Nováková", "added_by": 12, "can_remove": true },
+        { "id": 11, "user_id": null, "name": "Peter z Bratislavy", "added_by": 15, "can_remove": false }
+      ]
+    }
+  ]
+}
+```
+
+| Kľúč                  | Poznámka                                                            |
+| --------------------- | ------------------------------------------------------------------- |
+| `open`                | prihlášky sú otvorené                                               |
+| `can_add`             | používateľ môže pridávať autá a zapisovať ľudí                      |
+| `driver.user_id`      | id člena, `null` pre externistu                                     |
+| `seats`               | voľné miesta bez vodiča                                             |
+| `occupied`            | počet zapísaných spolujazdcov                                       |
+| `can_edit`            | používateľ môže auto upraviť/zmazať                                 |
+| `people[].id`         | `person_id` pre odobratie                                           |
+| `people[].can_remove` | používateľ môže človeka z auta odobrať                              |
+
+---
+
+### `POST /race/{race_id}/cars`
+
+**Input:**
+
+```json
+{
+  "driver_user_id": 12,
+  "seats": 3,
+  "note": "Odchod o 7:00 od klubovne"
+}
+```
+
+| Kľúč             | Povinný | Poznámka                                                    |
+| ---------------- | ------- | ----------------------------------------------------------- |
+| `driver_user_id` | nie     | vodič je člen; nie spolu s `driver_name`                    |
+| `driver_name`    | nie     | vodič je externista; nie spolu s `driver_user_id`           |
+| `seats`          | áno     | `1`–`8`                                                     |
+| `note`           | nie     | poznámka                                                    |
+
+Ak nie je zadaný `driver_user_id` ani `driver_name`, vodičom je prihlásený používateľ.
+
+**Output:**
+
+```json
+{ "id": 3 }
+```
+
+---
+
+### `POST /race/{race_id}/car/{car_id}`
+
+**Input:**
+
+```json
+{
+  "seats": 4,
+  "note": "Odchod o 7:30"
+}
+```
+
+| Kľúč    | Povinný | Poznámka                                     |
+| ------- | ------- | -------------------------------------------- |
+| `seats` | áno     | `1`–`8`, nie menej ako počet zapísaných      |
+| `note`  | nie     | ak chýba, poznámka sa nemení                 |
+
+**Output:** bez tela.
+
+---
+
+### `POST /race/{race_id}/car/{car_id}/delete`
+
+Zmaže auto aj všetkých zapísaných ľudí.
+
+**Input:** bez tela.
+**Output:** bez tela.
+
+---
+
+### `POST /race/{race_id}/car/{car_id}/enrol`
+
+**Input:** bez tela (zapíše seba), alebo:
+
+```json
+{ "user_id": 15 }
+```
+
+```json
+{ "name": "Peter z Bratislavy" }
+```
+
+| Kľúč      | Povinný | Poznámka                                   |
+| --------- | ------- | ------------------------------------------ |
+| `user_id` | nie     | zapíše člena; nie spolu s `name`           |
+| `name`    | nie     | zapíše externistu; nie spolu s `user_id`   |
+
+**Output:**
+
+```json
+{ "id": 10 }
+```
+
+---
+
+### `POST /race/{race_id}/car/{car_id}/person/{person_id}/remove`
+
+**Input:** bez tela.
+**Output:** bez tela.

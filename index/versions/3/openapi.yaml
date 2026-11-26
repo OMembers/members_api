@@ -910,6 +910,256 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /{club}/race/{race_id}/cars:
+    get:
+      tags: [Race]
+      operationId: getClubRaceRaceIdCars
+      summary: Cars offered for a race (race transport `4` = Cars), with their passengers.
+      description: >
+        Only for races with `transport == 4`. `open` tells whether the race
+        registration is still open. When it is closed (or the race is
+        cancelled), only race managers (admin, registrator, finance, big
+        manager, race leader) may change cars. `can_add`, `can_edit` and
+        `can_remove` reflect what the logged-in user may do.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+      responses:
+        "200":
+          description: Cars of the race.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/RaceCars" }
+        "400":
+          description: The race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCars
+      summary: Offer a car for a race.
+      description: >
+        The driver is a member (`driver_user_id`), an external person
+        (`driver_name`), or the logged-in user when neither is sent. A member
+        may be in at most one car of the race (as driver or passenger).
+        `seats` are free seats excluding the driver. Requires the race not
+        cancelled and the registration open, or a race manager.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seats]
+              properties:
+                driver_user_id:
+                  type: integer
+                  description: Member id (must exist and not be hidden). Not together with `driver_name`.
+                driver_name:
+                  type: string
+                  maxLength: 100
+                  description: External driver, trimmed, non-empty, truncated to 100 chars. Not together with `driver_user_id`.
+                seats: { type: integer, minimum: 1, maximum: 8 }
+                note: { type: string, maxLength: 255, description: "Trimmed, truncated to 255 chars." }
+      responses:
+        "200":
+          description: Car created.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, description: Id of the new car. }
+        "400":
+          description: Invalid input or the race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Race or member not found, or the race was cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The member already is in a car of this race.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /{club}/race/{race_id}/car/{car_id}:
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCarCarId
+      summary: Edit a car (seats, note).
+      description: >
+        Allowed to the car's driver or creator while the registration is open,
+        and to race managers at any time. Seats cannot be lower than the
+        number of passengers. When `note` is not sent, it is kept.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+        - $ref: "#/components/parameters/CarId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [seats]
+              properties:
+                seats: { type: integer, minimum: 1, maximum: 8 }
+                note: { type: string, maxLength: 255 }
+      responses:
+        "200":
+          description: Car updated, no body.
+        "400":
+          description: Invalid input or the race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Race or car (in this race) not found, or the race was cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: Seats lower than the number of passengers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /{club}/race/{race_id}/car/{car_id}/delete:
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCarCarIdDelete
+      summary: Delete a car including its passengers.
+      description: Same permissions as editing the car.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+        - $ref: "#/components/parameters/CarId"
+      responses:
+        "200":
+          description: Car deleted, no body.
+        "400":
+          description: The race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Race or car (in this race) not found, or the race was cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /{club}/race/{race_id}/car/{car_id}/enrol:
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCarCarIdEnrol
+      summary: Enrol a passenger into a car.
+      description: >
+        Enrols the logged-in user (no body), a member (`user_id`) or an
+        external person (`name`). Any logged-in user may enrol anyone while
+        the registration is open; race managers also after it closed.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+        - $ref: "#/components/parameters/CarId"
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                user_id:
+                  type: integer
+                  description: Member id (must exist and not be hidden). Not together with `name`.
+                name:
+                  type: string
+                  maxLength: 100
+                  description: External person, trimmed, non-empty, truncated to 100 chars. Not together with `user_id`.
+      responses:
+        "200":
+          description: Passenger enrolled.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id: { type: integer, description: Id of the new passenger entry. }
+        "400":
+          description: Invalid input or the race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Race, car (in this race) or member not found, or the race was cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: The car is full, or the member already is in a car of this race.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /{club}/race/{race_id}/car/{car_id}/person/{person_id}/remove:
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCarCarIdPersonPersonIdRemove
+      summary: Remove a passenger from a car.
+      description: >
+        While the registration is open: the passenger themself, whoever added
+        them, the car's driver or creator, or a small manager for members of
+        their group (`chief_id`). Race managers at any time.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+        - $ref: "#/components/parameters/CarId"
+        - $ref: "#/components/parameters/PersonId"
+      responses:
+        "200":
+          description: Passenger removed, no body.
+        "400":
+          description: The race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: Race, car or passenger (in this car of this race) not found, or the race was cancelled.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
   /{club}/finances:
     get:
       tags: [Finances]
@@ -1162,6 +1412,17 @@ components:
       in: path
       required: true
       schema: { type: integer }
+    CarId:
+      name: car_id
+      in: path
+      required: true
+      schema: { type: integer }
+    PersonId:
+      name: person_id
+      in: path
+      required: true
+      description: Passenger entry id (`RaceCarPerson.id`), not a user id.
+      schema: { type: integer }
     FinId:
       name: fin_id
       in: path
@@ -1242,7 +1503,7 @@ components:
         note: { type: string, nullable: true }
         transport:
           type: integer
-          description: "0 = No, 1 = Yes, 2 = Auto Yes, 3 = Shared"
+          description: "0 = No, 1 = Yes, 2 = Auto Yes, 3 = Shared, 4 = Cars"
         accommodation:
           type: integer
           description: "0 = No, 1 = Yes, 2 = Auto Yes"
@@ -1302,6 +1563,42 @@ components:
         storno_date: { type: string, format: date, nullable: true }
         storno_note: { type: string, nullable: true }
         claim: { type: integer, description: "0 or 1." }
+
+    RaceCarPerson:
+      type: object
+      properties:
+        id: { type: integer, description: Passenger entry id (`person_id`). }
+        user_id: { type: integer, nullable: true, description: "Member id, `null` for an external person." }
+        name: { type: string, description: "Member's \"name surname\", or the stored external name." }
+        added_by: { type: integer, description: User id of who enrolled the passenger. }
+        can_remove: { type: boolean }
+
+    RaceCar:
+      type: object
+      properties:
+        id: { type: integer }
+        driver:
+          type: object
+          properties:
+            user_id: { type: integer, nullable: true, description: "Member id, `null` for an external driver." }
+            name: { type: string, description: "Member's \"name surname\", or the stored external name." }
+        seats: { type: integer, description: Free seats excluding the driver (1-8). }
+        occupied: { type: integer, description: Number of passengers. }
+        note: { type: string }
+        created_by: { type: integer, description: User id of who offered the car. }
+        can_edit: { type: boolean, description: Whether the logged-in user may edit/delete the car. }
+        people:
+          type: array
+          items: { $ref: "#/components/schemas/RaceCarPerson" }
+
+    RaceCars:
+      type: object
+      properties:
+        open: { type: boolean, description: Whether the race registration is still open. }
+        can_add: { type: boolean, description: Whether the logged-in user may add cars and enrol passengers. }
+        cars:
+          type: array
+          items: { $ref: "#/components/schemas/RaceCar" }
 
     UserBasic:
       type: object
