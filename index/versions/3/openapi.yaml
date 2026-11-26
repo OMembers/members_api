@@ -917,9 +917,9 @@ paths:
       summary: Cars offered for a race (race transport `4` = Cars), with their passengers.
       description: >
         Only for races with `transport == 4`. `open` tells whether the race
-        registration is still open. When it is closed (or the race is
-        cancelled), only race managers (admin, registrator, finance, big
-        manager, race leader) may change cars. `can_add`, `can_edit` and
+        registration is still open. When it is closed, only race managers
+        (admin, registrator, finance, big manager, race leader) may change
+        cars; nobody can change cars of a cancelled race. `can_add`, `can_edit` and
         `can_remove` reflect what the logged-in user may do. All car
         endpoints return `404` ("Race cars are not available for this club.")
         when the club's members installation does not have race cars yet.
@@ -970,7 +970,7 @@ paths:
                   maxLength: 100
                   description: External driver, trimmed, non-empty, truncated to 100 chars. Not together with `driver_user_id`.
                 seats: { type: integer, minimum: 1, maximum: 8 }
-                note: { type: string, maxLength: 255, description: "Trimmed, truncated to 255 chars." }
+                note: { type: string, nullable: true, maxLength: 255, description: "Trimmed, truncated to 255 chars. `null` or omitted = empty note." }
       responses:
         "200":
           description: Car created.
@@ -990,7 +990,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Race or member not found, or the race was cancelled.
+          description: "Race or member not found, or the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1022,7 +1022,7 @@ paths:
               required: [seats]
               properties:
                 seats: { type: integer, minimum: 1, maximum: 8 }
-                note: { type: string, maxLength: 255 }
+                note: { type: string, nullable: true, maxLength: 255, description: "Trimmed, truncated to 255 chars. Omitted = keep the current note, `null` = clear it." }
       responses:
         "200":
           description: Car updated, no body.
@@ -1036,7 +1036,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Race or car (in this race) not found, or the race was cancelled.
+          description: "Race or car (in this race) not found, the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1069,7 +1069,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Race or car (in this race) not found, or the race was cancelled.
+          description: "Race or car (in this race) not found, the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1120,7 +1120,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Race, car (in this race) or member not found, or the race was cancelled.
+          description: "Race, car (in this race) or member not found, or the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1157,7 +1157,7 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
         "404":
-          description: Race, car or passenger (in this car of this race) not found, or the race was cancelled.
+          description: "Race, car or passenger (in this car of this race) not found, or the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
