@@ -16,6 +16,7 @@ use Core\ApiException;
 
 // Per-race cars (race transport type 4). Rules are ported from the members web
 // (www/common_race_cars.inc.php, www/race_cars_exc.php), without km and finance.
+// Departure time is a unix timestamp in the DB, exposed as local "YYYY-MM-DDTHH:MM".
 class Cars implements Endpoint {
     // transport value of a race which uses cars
     public static int $TRANSPORT_CARS = 4;
@@ -23,6 +24,7 @@ class Cars implements Endpoint {
     public static int $MAX_SEATS = 8;
     public static int $MAX_NAME_LENGTH = 100;
     public static int $MAX_NOTE_LENGTH = 255;
+    public static int $MAX_PLACE_LENGTH = 100;
 
     // Input treats string filters as regex, so a closure is needed
     public static $FILTER_STRING;
@@ -41,6 +43,7 @@ class Cars implements Endpoint {
                 Router::post("/{race_id}/car/{car_id}", [static::class, "car_edit"])->where($race_id + $car_id);
                 Router::post("/{race_id}/car/{car_id}/delete", [static::class, "car_delete"])->where($race_id + $car_id);
                 Router::post("/{race_id}/car/{car_id}/enrol", [static::class, "enrol"])->where($race_id + $car_id);
+                Router::post("/{race_id}/car/{car_id}/person/{person_id}", [static::class, "person_edit"])->where($race_id + $car_id + $person_id);
                 Router::post("/{race_id}/car/{car_id}/person/{person_id}/remove", [static::class, "person_remove"])->where($race_id + $car_id + $person_id);
             });
         });
@@ -65,6 +68,7 @@ class Cars implements Endpoint {
                     "user_id" => $person["user_id"],
                     "name" => $person["name"],
                     "added_by" => $person["added_by"],
+                    "note" => $person["note"],
                     "can_remove" => $can_write && static::can_remove_person($car, $person, $is_open, $is_admin),
                 ];
             }
@@ -78,6 +82,8 @@ class Cars implements Endpoint {
                 "seats" => $car["seats"],
                 "occupied" => count($car["people"]),
                 "note" => $car["note"],
+                "depart_place" => $car["depart_place"],
+                "depart_time" => $car["depart_time"] !== null ? date("Y-m-d\\TH:i", $car["depart_time"]) : null,
                 "created_by" => $car["created_by"],
                 "can_edit" => $can_write && static::can_edit_car($car, $is_open, $is_admin),
                 "people" => $people,
@@ -110,12 +116,13 @@ class Cars implements Endpoint {
 
         $seats = static::read_seats();
         $note = static::read_note() ?? "";
+        $depart = static::read_depart();
 
         if ($who[0] !== null && static::member_in_race($race_id, $who[0])) {
             throw new ApiException("This member already is in a car of this race.", 409);
         }
 
-        Database::insert(Tables::$TBL_RACE_CARS, [
+        Database::insert(Tables::$TBL_RACE_CARS, $depart + [
             "id_zavod" => $race_id,
             "id_driver" => $who[0],
             "driver_name" => $who[1],
@@ -144,7 +151,7 @@ class Cars implements Endpoint {
             throw new ApiException("The number of seats cannot be lower than the number of people in the car.", 409);
         }
 
-        $update = ["seats" => $seats];
+        $update = ["seats" => $seats] + static::read_depart();
         if ($note !== null) {
             $update["note"] = $note;
         }
@@ -195,6 +202,7 @@ class Cars implements Endpoint {
             "id_car" => $car["id"],
             "id_user" => $who[0],
             "name" => $who[1],
+            "note" => static::read_note() ?? "",
             "id_added_by" => Session::$user_id,
         ]);
 
@@ -203,24 +211,31 @@ class Cars implements Endpoint {
         ]);
     }
 
+    public static function person_edit($race_id, $car_id, $person_id) {
+        static::require_available();
+        $race = static::require_race($race_id);
+        static::require_write($race);
+
+        $car = static::require_car($race_id, $car_id);
+        $person = static::require_person($car, $person_id);
+
+        if (!static::can_remove_person($car, $person, static::is_open($race), static::is_admin($race))) {
+            throw new ApiException("You are not allowed to change this person.", 403);
+        }
+
+        $note = static::read_note();
+        if ($note !== null) {
+            Database::update(Tables::$TBL_RACE_CAR_PEOPLE, ["note" => $note], "WHERE id = ?", $person["id"]);
+        }
+    }
+
     public static function person_remove($race_id, $car_id, $person_id) {
         static::require_available();
         $race = static::require_race($race_id);
         static::require_write($race);
 
         $car = static::require_car($race_id, $car_id);
-
-        $person = null;
-        foreach ($car["people"] as $item) {
-            if ($item["id"] === (int)$person_id) {
-                $person = $item;
-                break;
-            }
-        }
-
-        if ($person === null) {
-            throw new ApiException("The person is not in this car.", 404);
-        }
+        $person = static::require_person($car, $person_id);
 
         if (!static::can_remove_person($car, $person, static::is_open($race), static::is_admin($race))) {
             throw new ApiException("You are not allowed to remove this person.", 403);
@@ -273,6 +288,16 @@ class Cars implements Endpoint {
         }
 
         throw new ApiException("The car does not exist in this race.", 404);
+    }
+
+    private static function require_person($car, $person_id) {
+        foreach ($car["people"] as $person) {
+            if ($person["id"] === (int)$person_id) {
+                return $person;
+            }
+        }
+
+        throw new ApiException("The person is not in this car.", 404);
     }
 
     private static function is_open($race) {
@@ -370,6 +395,34 @@ class Cars implements Endpoint {
         return mb_substr(trim($note), 0, static::$MAX_NOTE_LENGTH);
     }
 
+    private static function read_depart() {
+        // returns DB columns to set: only the departure fields which were sent (null = clear)
+        $result = [];
+
+        if (Input::exists("depart_place")) {
+            $place = Input::key("depart_place", required: false, filter: static::$FILTER_STRING, nullable: true);
+            $place = $place === null ? "" : mb_substr(trim($place), 0, static::$MAX_PLACE_LENGTH);
+            $result["depart_place"] = $place === "" ? null : $place;
+        }
+
+        if (Input::exists("depart_time")) {
+            $time = Input::key("depart_time", required: false, filter: static::$FILTER_STRING, nullable: true);
+
+            if ($time === null || trim($time) === "") {
+                $result["depart_time"] = null;
+            } else {
+                // local server time, e.g. 2026-03-14T06:30
+                $parsed = \DateTime::createFromFormat("!Y-m-d\\TH:i", trim($time));
+                if ($parsed === false || $parsed->format("Y-m-d\\TH:i") !== trim($time)) {
+                    throw new ApiException("'depart_time' must be in the format YYYY-MM-DDTHH:MM.", 400);
+                }
+                $result["depart_time"] = $parsed->getTimestamp();
+            }
+        }
+
+        return $result;
+    }
+
     private static function load_cars($race_id, $car_id = null) {
         // returns cars of the race (optionally only one car), each with its people
         $query = "
@@ -379,6 +432,8 @@ class Cars implements Endpoint {
                 car.driver_name,
                 car.seats,
                 car.note,
+                car.depart_place,
+                car.depart_time,
                 car.id_created_by,
                 CONCAT(driver.jmeno, ' ', driver.prijmeni) AS driver_full_name
             FROM `" . Tables::$TBL_RACE_CARS . "` AS car
@@ -401,6 +456,8 @@ class Cars implements Endpoint {
                 "driver_name" => (string)($driver_user_id !== null ? $row["driver_full_name"] : $row["driver_name"]),
                 "seats" => (int)$row["seats"],
                 "note" => (string)($row["note"] ?? ""),
+                "depart_place" => $row["depart_place"] !== null && $row["depart_place"] !== "" ? (string)$row["depart_place"] : null,
+                "depart_time" => $row["depart_time"] !== null ? (int)$row["depart_time"] : null,
                 "created_by" => (int)$row["id_created_by"],
                 "people" => [],
             ];
@@ -420,6 +477,7 @@ class Cars implements Endpoint {
                 person.id_user,
                 person.name,
                 person.id_added_by,
+                person.note,
                 CONCAT(user.jmeno, ' ', user.prijmeni) AS full_name,
                 user.chief_id
             FROM `" . Tables::$TBL_RACE_CAR_PEOPLE . "` AS person
@@ -436,6 +494,7 @@ class Cars implements Endpoint {
                 "user_id" => $user_id,
                 "name" => (string)($user_id !== null ? $row["full_name"] : $row["name"]),
                 "added_by" => (int)$row["id_added_by"],
+                "note" => (string)($row["note"] ?? ""),
                 "chief_id" => $user_id !== null ? (int)$row["chief_id"] : 0,
             ];
         }

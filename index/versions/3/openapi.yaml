@@ -971,6 +971,8 @@ paths:
                   description: External driver, trimmed, non-empty, truncated to 100 chars. Not together with `driver_user_id`.
                 seats: { type: integer, minimum: 1, maximum: 8 }
                 note: { type: string, nullable: true, maxLength: 255, description: "Trimmed, truncated to 255 chars. `null` or omitted = empty note." }
+                depart_place: { type: string, nullable: true, maxLength: 100, description: "Where the car leaves from. Trimmed, truncated to 100 chars. `null`, empty or omitted = not set." }
+                depart_time: { type: string, nullable: true, example: "2026-03-14T06:30", description: "When the car leaves, local club time `YYYY-MM-DDTHH:MM`. `null`, empty or omitted = not set." }
       responses:
         "200":
           description: Car created.
@@ -1004,11 +1006,12 @@ paths:
     post:
       tags: [Race]
       operationId: postClubRaceRaceIdCarCarId
-      summary: Edit a car (seats, note).
+      summary: Edit a car (seats, note, departure).
       description: >
         Allowed to the car's driver or creator while the registration is open,
         and to race managers at any time. Seats cannot be lower than the
-        number of passengers. When `note` is not sent, it is kept.
+        number of passengers. `note`, `depart_place` and `depart_time` which
+        are not sent are kept.
       parameters:
         - $ref: "#/components/parameters/Club"
         - $ref: "#/components/parameters/RaceId"
@@ -1023,6 +1026,8 @@ paths:
               properties:
                 seats: { type: integer, minimum: 1, maximum: 8 }
                 note: { type: string, nullable: true, maxLength: 255, description: "Trimmed, truncated to 255 chars. Omitted = keep the current note, `null` = clear it." }
+                depart_place: { type: string, nullable: true, maxLength: 100, description: "Where the car leaves from. Trimmed, truncated to 100 chars. Omitted = keep, `null` or empty = clear." }
+                depart_time: { type: string, nullable: true, example: "2026-03-14T06:30", description: "When the car leaves, local club time `YYYY-MM-DDTHH:MM`. Omitted = keep, `null` or empty = clear." }
       responses:
         "200":
           description: Car updated, no body.
@@ -1101,6 +1106,7 @@ paths:
                   type: string
                   maxLength: 100
                   description: External person, trimmed, non-empty, truncated to 100 chars. Not together with `user_id`.
+                note: { type: string, nullable: true, maxLength: 255, description: "Passenger's note, e.g. \"need to leave 5 minutes later\". Trimmed, truncated to 255 chars." }
       responses:
         "200":
           description: Passenger enrolled.
@@ -1126,6 +1132,45 @@ paths:
               schema: { $ref: "#/components/schemas/Error" }
         "409":
           description: The car is full, or the member already is in a car of this race.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+
+  /{club}/race/{race_id}/car/{car_id}/person/{person_id}:
+    post:
+      tags: [Race]
+      operationId: postClubRaceRaceIdCarCarIdPersonPersonId
+      summary: Change a passenger's note.
+      description: >
+        Same permissions as removing the passenger. When `note` is not sent,
+        nothing changes.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/RaceId"
+        - $ref: "#/components/parameters/CarId"
+        - $ref: "#/components/parameters/PersonId"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, nullable: true, maxLength: 255, description: "Trimmed, truncated to 255 chars. `null` = clear it." }
+      responses:
+        "200":
+          description: Passenger updated, no body.
+        "400":
+          description: Invalid input or the race does not use cars for transport.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          description: "Race, car or passenger (in this car of this race) not found, or the race was cancelled, or race cars are not available for this club (\"Race cars are not available for this club.\")."
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
@@ -1573,7 +1618,8 @@ components:
         user_id: { type: integer, nullable: true, description: "Member id, `null` for an external person." }
         name: { type: string, description: "Member's \"name surname\", or the stored external name." }
         added_by: { type: integer, description: User id of who enrolled the passenger. }
-        can_remove: { type: boolean }
+        note: { type: string, description: "Passenger's note, empty when none." }
+        can_remove: { type: boolean, description: Whether the logged-in user may remove the passenger or change their note. }
 
     RaceCar:
       type: object
@@ -1587,6 +1633,8 @@ components:
         seats: { type: integer, description: Free seats excluding the driver (1-8). }
         occupied: { type: integer, description: Number of passengers. }
         note: { type: string }
+        depart_place: { type: string, nullable: true, description: Where the car leaves from. }
+        depart_time: { type: string, nullable: true, example: "2026-03-14T06:30", description: "When the car leaves, local club time `YYYY-MM-DDTHH:MM`." }
         created_by: { type: integer, description: User id of who offered the car. }
         can_edit: { type: boolean, description: Whether the logged-in user may edit/delete the car. }
         people:
