@@ -63,6 +63,12 @@ class Finances implements Endpoint {
         response()->json($result);
     }
 
+    // race day timestamp -> "Y-m-d H:i:s" in the club timezone (formerly SQL from_unixtime(),
+    // which used the MySQL session timezone); null when the payment has no race
+    private static function race_date($timestamp) {
+        return $timestamp === null ? null : Timezone::format((int)$timestamp, "Y-m-d H:i:s");
+    }
+
     public static function history() {
         $history = Database::fetch_assoc_all(
             "SELECT
@@ -73,7 +79,7 @@ class Finances implements Endpoint {
                 user.sort_name AS `user_sort_name`,
                 race.nazev AS `race_name`,
                 race.cancelled AS `race_cancelled`,
-                from_unixtime(race.datum) AS `race_date`,
+                race.datum AS `race_date`,
                 fin.note,
                 fin.amount,
                 fin.date,
@@ -93,6 +99,11 @@ class Finances implements Endpoint {
             Session::$user_id
         );
 
+        foreach ($history as &$row) {
+            $row["race_date"] = static::race_date($row["race_date"]);
+        }
+        unset($row);
+
         response()->json($history);
     }
 
@@ -108,7 +119,7 @@ class Finances implements Endpoint {
                 fin.id_zavod AS `race_id`,
                 race.nazev AS `race_name`,
                 race.cancelled AS `race_cancelled`,
-                from_unixtime(race.datum) AS `race_date`,
+                race.datum AS `race_date`,
                 fin.note,
                 fin.amount,
                 fin.date,
@@ -127,6 +138,10 @@ class Finances implements Endpoint {
             ORDER BY fin.date DESC, fin.id DESC",
             $fin_id
         );
+
+        if ($result !== null) {
+            $result["race_date"] = static::race_date($result["race_date"]);
+        }
 
         if (($result["user_id"] !== Session::$user_id && $result["chief_pay"] !== Session::$user_id) && !Session::all(Session::$MASK_FIN)) {
             throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);

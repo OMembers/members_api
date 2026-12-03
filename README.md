@@ -60,6 +60,14 @@ Any error is caught by [ApiCrashReporter](core/exceptions.php). By default, ApiC
 
 Implemented, haven't been tested properly.
 
+# Timezone
+
+Race dates and entry deadlines are stored as unix timestamps of the club's local midnight. Each request applies the club's `$g_timezone` from `cfg/_cfg.php` (same setting as the members web app), falling back to `Europe/Prague` when it is missing or invalid. Dates are never interpreted in the server's PHP or MySQL default timezone; race days are compared by calendar day in the club timezone.
+
+```sh
+php tests/timezone.php
+```
+
 # License
 
 This project is licensed under `Boost Software License 1.0`.

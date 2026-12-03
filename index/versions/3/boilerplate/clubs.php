@@ -4,6 +4,7 @@ namespace Api;
 
 require_once __DIR__ . "/clubs.php";
 require_once __DIR__ . "/database.php";
+require_once __DIR__ . "/timezone.php";
 
 use Core\ApiException;
 
@@ -87,6 +88,10 @@ class Clubs {
                 }
             }
         }
+
+        // dates are stored as club-local midnights, never use the server default timezone;
+        // $g_timezone is optional (clubs that did not upgrade members yet use the default)
+        Timezone::apply($g_timezone ?? null);
 
         // set current club
         Session::$clubname = $clubname;

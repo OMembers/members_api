@@ -3,38 +3,30 @@
 namespace Api;
 
 require_once __DIR__ . "/database.php";
+require_once __DIR__ . "/timezone.php";
 
 use Core\ApiException;
 
 class Utils {
     public static function getCurrentDate() {
-        $date = explode(".", date("d.m.Y"));
-
-        if (sizeof($date) !== 3) {
-            return 0;
-        }
-
-        return mktime(0, 0, 0, $date[1], $date[0], $date[2]);
+        // midnight of today in the club timezone
+        return Timezone::today();
     }
 
     public static function dateToISO($date) {
-        return @date("Y-m-d", $date);
+        return Timezone::format((int)$date, "Y-m-d");
     }
 
     public static function Date2String($date, $long = false) {
-        return $date == 0 ? "" : @date($long ? "d.m.Y" : "j.n.Y", $date);
+        return $date == 0 ? "" : Timezone::format((int)$date, $long ? "d.m.Y" : "j.n.Y");
     }
 
     public static function getTimeToRace($race_date) {
-        $diff = (int)($race_date - static::getCurrentDate());
+        // calendar days until the race in the club timezone, -1 when it is over;
+        // a race date stored as midnight in another timezone still counts as its day
+        $diff = Timezone::daysBetween(static::getCurrentDate(), (int)$race_date);
 
-        if ($diff > 0) {
-            $diff = static::secondsToDays($diff);
-        } else if ($diff < 0) {
-            $diff = -1;
-        }
-
-        return $diff;
+        return $diff < 0 ? -1 : $diff;
     }
 
     public static function getTimeToReg($entry_date) {
@@ -64,7 +56,7 @@ class Utils {
         // formatTimestamps(1724596850, 1724683300) === "25.8.2024 - 26.8.2024"
         // formatTimestamps(1724596850, 0) === "25.8.2024 - ?"
         return join(" - ", array_map(function ($stamp) {
-            return $stamp === 0 ? "?" : date("j.n.Y", $stamp);
+            return $stamp === 0 ? "?" : Timezone::format($stamp, "j.n.Y");
         }, $stamps));
     }
 }
