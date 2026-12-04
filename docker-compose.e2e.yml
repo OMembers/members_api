@@ -1,0 +1,66 @@
+# Local members_api + MariaDB for end-to-end tests.
+#
+#   MEMBERS_DIR=../members docker compose -f docker-compose.e2e.yml up -d --build --wait
+#   docker compose -f docker-compose.e2e.yml exec api php tests/e2e/run.php
+#   docker compose -f docker-compose.e2e.yml down -v
+#
+# MEMBERS_DIR is a checkout of OMembers/members (default ../members); its autotest database
+# dump and cfg enums are used, so check out the members version you want to test against.
+name: members-api-e2e
+
+services:
+  api:
+    build:
+      context: docker/e2e
+    environment:
+      TZ: UTC # the API must not depend on the server timezone
+      MEMBERS_API_CLUBS: e2e,e2elegacy
+      E2E_DB_HOST: db
+      E2E_DB_USER: root
+      E2E_DB_PASSWORD: e2e-root
+      E2E_DB_NAME: members_test
+    ports:
+      - "${E2E_API_PORT:-10200}:80"
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+      - ./:/var/www/html/api/debug
+      - ./docker/e2e/secrets.php:/var/www/html/api/debug/.secrets/secrets.php:ro
+      # club "e2e": members >= 3.5.2.678 schema (exact deadlines), tst_* tables
+      - ./docker/e2e/clubs/e2e/cfg/_cfg.php:/var/www/html/api/e2e/cfg/_cfg.php:ro
+      - ./docker/e2e/clubs/e2e/cfg/_tables.php:/var/www/html/api/e2e/cfg/_tables.php:ro
+      - ${MEMBERS_DIR:-../members}/docker/config/autotest/_globals.php:/var/www/html/api/e2e/cfg/_globals.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/_uc.php:/var/www/html/api/e2e/cfg/_uc.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/race_enums.php:/var/www/html/api/e2e/cfg/race_enums.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/session_enums.php:/var/www/html/api/e2e/cfg/session_enums.php:ro
+      # club "e2elegacy": race tables without transport_do/ubytovani_do (legacy deadlines)
+      - ./docker/e2e/clubs/e2elegacy/cfg/_cfg.php:/var/www/html/api/e2elegacy/cfg/_cfg.php:ro
+      - ./docker/e2e/clubs/e2elegacy/cfg/_tables.php:/var/www/html/api/e2elegacy/cfg/_tables.php:ro
+      - ${MEMBERS_DIR:-../members}/docker/config/autotest/_globals.php:/var/www/html/api/e2elegacy/cfg/_globals.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/_uc.php:/var/www/html/api/e2elegacy/cfg/_uc.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/race_enums.php:/var/www/html/api/e2elegacy/cfg/race_enums.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/session_enums.php:/var/www/html/api/e2elegacy/cfg/session_enums.php:ro
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/debug/3/clubs >/dev/null"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  db:
+    image: mariadb:10.11
+    # non-strict sql_mode like typical shared hosting: system/login inserts into `tokens`
+    # without `app_last_opened` (NOT NULL, no default), which strict mode rejects
+    command: ["--default-time-zone=SYSTEM", "--sql-mode=NO_ENGINE_SUBSTITUTION"]
+    environment:
+      TZ: Europe/Prague # like the members autotest database
+      MARIADB_ROOT_PASSWORD: e2e-root
+      MARIADB_DATABASE: members_test
+    volumes:
+      - ${MEMBERS_DIR:-../members}/docker/db_init/d235220_members_latest.sql:/docker-entrypoint-initdb.d/10-members.sql:ro
+      - ./docker/e2e/db/20-legacy-club.sql:/docker-entrypoint-initdb.d/20-legacy-club.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mariadb -uroot -pe2e-root -e 'SELECT 1 FROM members_test.lgc_zavod LIMIT 1' >/dev/null 2>&1"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
