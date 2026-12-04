@@ -75,6 +75,7 @@ php tests/timezone.php
 ```sh
 MEMBERS_DIR=../members docker compose -f docker-compose.e2e.yml up -d --build --wait
 docker compose -f docker-compose.e2e.yml exec api php tests/e2e/run.php
+docker compose -f docker-compose.e2e.yml exec api php tests/e2e/cron-blocks.php   # cron reminder / push texts
 docker compose -f docker-compose.e2e.yml down -v   # -v drops the database
 ```
 
