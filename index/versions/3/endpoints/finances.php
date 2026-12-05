@@ -150,7 +150,31 @@ class Finances implements Endpoint {
         response()->json($result);
     }
 
+    // payment owner, the member paying for the owner (chief_pay) or finance; same rule as detail()
+    private static function require_payment_access($fin_id) {
+        $payment = Database::fetch_assoc(
+            "SELECT fin.id_users_user AS user_id, user.chief_pay
+            FROM `" . Tables::$TBL_FINANCE . "` AS fin
+            LEFT JOIN `" . Tables::$TBL_USER . "` user ON fin.id_users_user = user.id
+            WHERE fin.id = ?",
+            $fin_id
+        );
+
+        if ($payment === null) {
+            throw new ApiException("Transaction not found.", 404);
+        }
+
+        $is_own = (int)$payment["user_id"] === (int)Session::$user_id
+            || ($payment["chief_pay"] !== null && (int)$payment["chief_pay"] === (int)Session::$user_id);
+
+        if (!$is_own && !Session::all(Session::$MASK_FIN)) {
+            throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
+        }
+    }
+
     public static function claim_history($fin_id) {
+        static::require_payment_access($fin_id);
+
         $result = Database::fetch_assoc_all(
             "SELECT
                 claim.id AS claim_id,
@@ -170,6 +194,8 @@ class Finances implements Endpoint {
     }
 
     public static function claim_message($fin_id) {
+        static::require_payment_access($fin_id);
+
         $message = Input::key("message", required: true);
 
         $result = Database::fetch_assoc("SELECT id, user_id FROM `" . Tables::$TBL_CLAIM . "` WHERE payment_id = ? ORDER BY date DESC LIMIT 1", $fin_id);
@@ -184,6 +210,8 @@ class Finances implements Endpoint {
     }
 
     public static function claim_close($fin_id) {
+        static::require_payment_access($fin_id);
+
         Database::query("UPDATE `" . Tables::$TBL_FINANCE . "` SET claim = 0 WHERE id = ?", $fin_id);
     }
 

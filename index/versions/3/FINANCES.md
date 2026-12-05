@@ -60,7 +60,7 @@ Vráti detail jednej platby podľa `fin_id`.
 
 Vráti históriu správ/reklamácie (`claim`) k danej platbe, zoradenú od najnovšej.
 
-> Poznámka: na rozdiel od `detail()` tu nevidím kontrolu oprávnenia — ktokoľvek prihlásený vie získať históriu reklamácie k ľubovoľnému `fin_id`. Ak to nie je zámer, stojí za to doplniť rovnakú kontrolu ako v `detail()`.
+- **Prístup (platí aj pre `claim_message` a `claim_close`):** rovnako ako `detail()` — vlastník platby, jeho "pastier" (`chief_pay`) alebo `MASK_FIN`. Inak `403`, neexistujúca platba `404`.
 
 ### `claim_message($fin_id)`
 
