@@ -7,6 +7,14 @@ require_once __DIR__ . "/../../boilerplate/notify.php";
 require_once __DIR__ . "/../../boilerplate/config.php";
 require_once __DIR__ . "/../../boilerplate/utils.php";
 
+// news text is HTML from the web editor; push notifications show plain text only
+function notify_plain_text($html, int $limit = 180) {
+    $text = html_entity_decode(strip_tags(str_replace(["<br>", "<br/>", "<br />", "</p>"], " ", (string)$html)), ENT_QUOTES | ENT_HTML5, "UTF-8");
+    $text = trim(preg_replace("/\s+/u", " ", $text));
+
+    return mb_strlen($text) > $limit ? rtrim(mb_substr($text, 0, $limit - 1)) . "…" : $text;
+}
+
 function timestamps_days_delta(int $timestamp1, int $timestamp2) {
     // calendar days in the club timezone, add one day to include both endpoints
     return 1 + abs(Timezone::daysBetween($timestamp1, $timestamp2));
@@ -50,10 +58,11 @@ class ContentNewsBlock {
         $content = new NotifyContent();
         $queue = [];
 
-        foreach ($this->selected as ["id" => $value, "nadpis" => $title, "text" => $text]) {
+        foreach ($this->selected as ["nadpis" => $title, "text" => $text, "internal" => $internal]) {
             $content->clear();
-            $content->title("Přidána nebo změněna novinka: " . $title);
-            $content->body($text);
+            $content->title("Novinka: " . $title);
+            // like the mail: internal news text is not sent out
+            $content->body($internal ? "Interní novinka, přečti si ji v přihláškovém systému." : (notify_plain_text($text) ?: $title));
             // TODO: set event
             $queue[] = clone $content;
         }
@@ -87,7 +96,8 @@ class ContentRacesBlock {
                     continue;
                 }
 
-                if (timestamps_days_delta($registration[0], static::$current_date) !== $subscriber["daysbefore"]) {
+                // same day as the members web mail (_cron_.php): exactly `daysbefore` days before the deadline
+                if (Timezone::daysBetween(static::$current_date, (int)$registration[0]) !== (int)$subscriber["daysbefore"]) {
                     continue;
                 }
 
@@ -178,7 +188,7 @@ class ContentRacesBlock {
 
         foreach ($this->select_changes as $child) {
             $content->clear();
-            $content->title("Změna v závode " . $child["nazev"]);
+            $content->title("Změna v závodě " . $child["nazev"]);
             $content->body(static::formatChanges($child));
             $content->custom_event(NotifyContent::$EVENT_RACE, $child["id"]);
             $queue[] = clone $content;
@@ -199,7 +209,7 @@ class ContentRacesBlock {
         }
 
         if (($child["modify_flag"] & Enums::$g_modify_flag[2]["id"]) !== 0) {
-            $reasons[] = "termin závodu";
+            $reasons[] = "termín závodu";
         }
 
         return join(", ", $reasons);
