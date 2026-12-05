@@ -33,4 +33,13 @@ class Manifest {
     public static $assets_url = "/api/debug/assets";
 }
 
+// local / e2e environments (docker-compose.e2e.yml) override the clubs, production sets neither
+if (($clubs = getenv("MEMBERS_API_CLUBS")) !== false && trim($clubs) !== "") {
+    Manifest::$available_clubs = array_values(array_filter(array_map("trim", explode(",", $clubs))));
+}
+if (($path = getenv("MEMBERS_API_CLUBS_PATH")) !== false && $path !== "") {
+    Manifest::$path_to_clubs = rtrim($path, "/") . "/";
+}
+unset($clubs, $path);
+
 require_once __DIR__ . "/.secrets/secrets.php";
