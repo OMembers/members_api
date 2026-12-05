@@ -111,6 +111,9 @@ class Tables {
     public static $TBL_FINANCE_TYPES;
     public static $TBL_CATEGORIES_PREDEF;
     public static $TBL_TOKENS;
+    // optional, see Clubs::$optional
+    public static $TBL_RACE_CARS;
+    public static $TBL_RACE_CAR_PEOPLE;
 }
 
 class UC {

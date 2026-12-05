@@ -18,6 +18,13 @@ class Clubs {
         "/cfg/_globals.php",
     ];
 
+    // configuration keys which may be missing in clubs that did not upgrade
+    // members yet; they are set to null instead of raising an error
+    public static $optional = [
+        "TBL_RACE_CARS",
+        "TBL_RACE_CAR_PEOPLE",
+    ];
+
     // clubs must not end with slash
     public static function list() {
         $result = [];
@@ -79,6 +86,11 @@ class Clubs {
         // do not worry, this is not as scary as it seems
         foreach (Feed::$feed as $cls) {
             foreach (array_keys(get_class_vars($cls)) as $key) {
+                if (in_array($key, static::$optional) && !defined($key) && !isset($$key)) {
+                    $cls::$$key = null;
+                    continue;
+                }
+
                 try {
                     // first try constant, then variable
                     $cls::$$key = defined($key) ? constant($key) : $$key;
