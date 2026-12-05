@@ -55,7 +55,8 @@ class Race implements Endpoint {
         if (!isset($from_date)) {
             $from_date = Utils::getCurrentDate();
         } else {
-            $from_date = strtotime($from_date);
+            // ISO date is a calendar day in the club timezone
+            $from_date = Timezone::parse($from_date);
         }
 
         $output = Database::query("SELECT `id` FROM `" . Tables::$TBL_RACE . "` WHERE `datum` >= ? || `datum2` >= ? ORDER BY `datum`", $from_date, $from_date);

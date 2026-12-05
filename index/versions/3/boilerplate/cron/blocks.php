@@ -8,8 +8,8 @@ require_once __DIR__ . "/../../boilerplate/config.php";
 require_once __DIR__ . "/../../boilerplate/utils.php";
 
 function timestamps_days_delta(int $timestamp1, int $timestamp2) {
-    // add one day to include both endpoints
-    return 1 + (int)(abs($timestamp2 - $timestamp1) / 86400);
+    // calendar days in the club timezone, add one day to include both endpoints
+    return 1 + abs(Timezone::daysBetween($timestamp1, $timestamp2));
 }
 
 class ContentNewsBlock {
