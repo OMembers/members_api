@@ -169,7 +169,7 @@ class RaceUtils {
             "rank21" => $result["ranking"],
             "note" => $result["poznamka"],
 
-            // 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared;
+            // 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared; 4 = Cars;
             "transport" => Config::$g_enable_race_transport ? $result["transport"] : 0,
 
             // 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared;
