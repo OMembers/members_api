@@ -63,8 +63,11 @@ Prihlási (alebo aktualizuje existujúcu prihlášku) používateľa na preteky.
 - **Kontroly (v poradí):**
   1. `SessionUtils::require_managing_this_user($user_id)` — prihlásený musí mať právo spravovať cieľového `$user_id` (seba alebo svoju "ovečku").
   2. `SessionUtils::require_entry_is_not_locked($user_id)` — prihláška používateľa nesmie byť uzamknutá.
-  3. `RaceUtils::get_time_to_registration($race_id)` musí byť rôzne od `0`, inak `404` (uzávierka prihlášok vypršala).
-  4. `RaceUtils::require_race_is_not_cancelled($race_id)` — preteky nesmú byť zrušené.
+  3. `RaceUtils::require_race_is_not_cancelled($race_id)` — preteky nesmú byť zrušené.
+  4. `RaceDeadlines::registration_term($race)` musí byť rôzne od `0`, inak `404` (uzávierka prihlášok vypršala) — pri presných termínoch pozri nižšie.
+- **Termíny** (`boilerplate/race_deadlines.php`, rovnako ako members web):
+  - *Presné* (kluby s members >= 3.5.2.678, rozpoznané podľa stĺpca `transport_do`): termín je otvorený, kým `now < prihlaskyN`; termín môže byť aj v deň pretekov, deň pretekov uzatvára prihlášky len ak preteky nemajú termín. Doprava a ubytovanie majú vlastné termíny `transport_do` / `ubytovani_do` (prázdne = `prihlasky1`). Po uzávierke prihlášok sa pri existujúcej prihláške dajú meniť už len otvorené služby; zmena uzavretej služby vráti `409`. Člen upravuje vlastnú prihlášku len v termíne, v ktorom ju podal; úprava inej prihlášky (správca) ju presunie do aktuálneho termínu. Po uzávierke sa kategória a poznámky ignorujú (ako na webe). Registrátor a admin môžu meniť služby aj po termíne.
+  - *Pôvodné* (staršie members): termín je polnoc posledného dňa, otvorený do +25 h; v deň pretekov a neskôr sa prihlásiť nedá.
 - **Logika dopravy:** ak sú preteky so zdieľanou dopravou a používateľ ju nechce (`transport_shared` je prázdne/0), transport sa vynuluje (`transport = 0`).
 - **Upsert:** ak už existuje záznam v `TBL_ZAVXUS` pre daného používateľa a preteky, urobí sa `UPDATE`, inak `INSERT`.
 
@@ -72,7 +75,9 @@ Prihlási (alebo aktualizuje existujúcu prihlášku) používateľa na preteky.
 
 Odhlási používateľa z pretekov (zmaže záznam z `TBL_ZAVXUS`).
 
-- Rovnaké kontroly ako pri `signin` (okrem uzávierky prihlášok): `require_managing_this_user`, `require_entry_is_not_locked`, `require_race_is_not_cancelled`.
+- Rovnaké kontroly ako pri `signin`: `require_managing_this_user`, `require_entry_is_not_locked`, `require_race_is_not_cancelled`.
+- Okrem registrátora a admina: prihlášky musia byť otvorené, člen sa odhlasuje len v termíne svojej prihlášky a (presné termíny) nesmie mať rezervovanú službu po jej termíne — inak `409`.
+- Ak používateľ nie je prihlásený, nič sa nestane.
 
 ### `notify($race_id)`
 
@@ -130,6 +135,12 @@ Nikto už netuší, čo znamenajú nasledovné kľúče. Ich prítomnosť je tu 
     "note": "Prezentácia od 8:00",
     "transport": 3,
     "accommodation": 1,
+    "entry_term": 1,
+    "entry_deadlines": ["2026-03-01T23:59:59+01:00", "2026-03-20T23:59:59+01:00"],
+    "transport_open": true,
+    "transport_deadline": "2026-03-01T23:59:59+01:00",
+    "accommodation_open": true,
+    "accommodation_deadline": "2026-02-25T20:00:00+01:00",
     "categories": ["M21", "W21"]
   },
   {

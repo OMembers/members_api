@@ -4,6 +4,7 @@ namespace Api;
 
 require_once __DIR__ . "/database.php";
 require_once __DIR__ . "/timezone.php";
+require_once __DIR__ . "/race_deadlines.php";
 
 use Core\ApiException;
 
@@ -27,23 +28,6 @@ class Utils {
         $diff = Timezone::daysBetween(static::getCurrentDate(), (int)$race_date);
 
         return $diff < 0 ? -1 : $diff;
-    }
-
-    public static function getTimeToReg($entry_date) {
-        // 90000 = 25 * 60 * 60 - posun terminu prihlasek o 2 hodiny navic, kvuli time() ktery vraci UTC je tam +25 hodin
-        $entry_date += 90000;
-
-        // puvodni pred pridanim 2 hodin navic
-        //	$diff = (int)(($t_p) - GetCurrentDate());
-
-        $diff = (int)(($entry_date) - time());
-        if ($diff > 0) {
-            $diff = static::secondsToDays($diff);
-        } else if ($diff < 0) {
-            $diff = -1;
-        }
-
-        return $diff;
     }
 
     public static function secondsToDays($seconds) {
@@ -118,11 +102,15 @@ class RaceUtils {
         $dates = [Utils::dateToISO($result["datum"])]; // always provide date
         if ($result["vicedenni"]) $dates[] = Utils::dateToISO($result["datum2"]); // add second date if exists
 
+        // entries: deadline days; entry_deadlines: the exact moments those terms close
         $entries = [Utils::dateToISO($result["prihlasky1"])]; // always provide entry
-        if ($result["prihlasky2"] != 0 && $result["prihlasky"] > 1) $entries[] = Utils::dateToISO($result["prihlasky2"]);
-        if ($result["prihlasky3"] != 0 && $result["prihlasky"] > 2) $entries[] = Utils::dateToISO($result["prihlasky3"]);
-        if ($result["prihlasky4"] != 0 && $result["prihlasky"] > 3) $entries[] = Utils::dateToISO($result["prihlasky4"]);
-        if ($result["prihlasky5"] != 0 && $result["prihlasky"] > 4) $entries[] = Utils::dateToISO($result["prihlasky5"]);
+        $entry_deadlines = [static::iso_moment(RaceDeadlines::registration_close($result, 1))];
+        for ($i = 2; $i <= 5; $i++) {
+            if ($result["prihlasky" . $i] != 0 && $result["prihlasky"] >= $i) {
+                $entries[] = Utils::dateToISO($result["prihlasky" . $i]);
+                $entry_deadlines[] = static::iso_moment(RaceDeadlines::registration_close($result, $i));
+            }
+        }
 
         $zebricek = [];
         for ($i = 0; $i < Enums::$g_zebricek_cnt; $i++) {
@@ -175,6 +163,16 @@ class RaceUtils {
             // 0 = No; 1 = Yes; 2 = Auto Yes; 3 = Shared;
             "accommodation" => Config::$g_enable_race_accommodation ? $result["ubytovani"] : 0,
 
+            // registration term open now (1..5), 0 when closed
+            "entry_term" => RaceDeadlines::registration_term($result),
+            "entry_deadlines" => $entry_deadlines,
+
+            // members can book / change the service now; own deadline (null = follows registration)
+            "transport_open" => RaceDeadlines::service_open($result, RaceDeadlines::$TRANSPORT),
+            "transport_deadline" => static::iso_moment(RaceDeadlines::service_deadline($result, RaceDeadlines::$TRANSPORT)),
+            "accommodation_open" => RaceDeadlines::service_open($result, RaceDeadlines::$ACCOMMODATION),
+            "accommodation_deadline" => static::iso_moment(RaceDeadlines::service_deadline($result, RaceDeadlines::$ACCOMMODATION)),
+
             // explode returns [""] on empty list
             "categories" => $result["kategorie"] == "" ? [] : explode(";", $result["kategorie"]),
 
@@ -183,23 +181,17 @@ class RaceUtils {
         ];
     }
 
+    // unix timestamp -> ISO 8601 with offset in the club timezone, null for 0
+    private static function iso_moment(int $timestamp) {
+        return $timestamp === 0 ? null : Timezone::format($timestamp, DATE_ATOM);
+    }
+
     public static function get_time_to_registration($race_id) {
-        // returns a registration state
-
-        // For reg/unreg
+        // returns the active registration term
         // 1 .. 5 - active term
-        // 0 - any active term / cannot process	
+        // 0 - no active term / cannot process
+        $race = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_RACE . "` WHERE `id` = ?", $race_id);
 
-        $zaznam = Database::fetch_assoc("SELECT `datum`, `prihlasky`, `prihlasky1`, `prihlasky2`, `prihlasky3`, `prihlasky4`, `prihlasky5` FROM `" . Tables::$TBL_RACE . "` WHERE `id` = ?", $race_id);
-
-        if (Utils::getTimeToRace($zaznam["datum"]) <= 0) return 0;
-        if ($zaznam["prihlasky"] == 0) return 1;
-        if (Utils::getTimeToReg($zaznam["prihlasky1"]) != -1) return 1;
-        if ($zaznam["prihlasky"] > 1 && Utils::getTimeToReg($zaznam["prihlasky2"]) != -1) return 2;
-        if ($zaznam["prihlasky"] > 2 && Utils::getTimeToReg($zaznam["prihlasky3"]) != -1) return 3;
-        if ($zaznam["prihlasky"] > 3 && Utils::getTimeToReg($zaznam["prihlasky4"]) != -1) return 4;
-        if ($zaznam["prihlasky"] > 4 && Utils::getTimeToReg($zaznam["prihlasky5"]) != -1) return 5;
-
-        return 0;
+        return $race === null ? 0 : RaceDeadlines::registration_term($race);
     }
 }

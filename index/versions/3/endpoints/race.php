@@ -135,14 +135,14 @@ class Race implements Endpoint {
 
         $input["sedadel"] = null;
 
-        $output = Database::fetch_assoc("SELECT transport FROM " . Tables::$TBL_RACE . " WHERE id = ?", $race_id);
+        $race = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_RACE . "` WHERE id = ?", $race_id);
 
-        if ($output === null) {
+        if ($race === null) {
             throw new ApiException("The race does not exists.", 404);
         }
 
         // transport is shared
-        if ($output["transport"] == 3) {
+        if ($race["transport"] == 3) {
             $input["sedadel"] = Input::key("transport_shared", "sedadel", filter: Input::$FILTER_INT, nullable: true);
 
             // user does not want shared transport, so we disable transport
@@ -153,24 +153,71 @@ class Race implements Endpoint {
 
         SessionUtils::require_managing_this_user($user_id);
         SessionUtils::require_entry_is_not_locked($user_id);
+        RaceUtils::require_race_is_not_cancelled($race_id);
 
-        if (($termin = RaceUtils::get_time_to_registration($race_id)) === 0) {
-            throw new ApiException("The deadline for entry has been exceeded.", 404);
+        $termin = RaceDeadlines::registration_term($race);
+        $entry = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_ZAVXUS . "` WHERE id_zavod = ? AND id_user = ? LIMIT 1", $race_id, $user_id);
+
+        if (!RaceDeadlines::is_exact($race)) {
+            // legacy club: one deadline for everything
+            if ($termin === 0) {
+                throw new ApiException("The deadline for entry has been exceeded.", 404);
+            }
+
+            $input["termin"] = $termin;
+
+            if ($entry === null) {
+                Database::insert(Tables::$TBL_ZAVXUS, array_merge($input, [
+                    "id_user" => $user_id,
+                    "id_zavod" => $race_id,
+                ]));
+            } else {
+                Database::update(Tables::$TBL_ZAVXUS, $input, "WHERE id = ?", $entry["id"]);
+            }
             return;
         }
 
-        RaceUtils::require_race_is_not_cancelled($race_id);
+        // exact deadlines, same rules as members us_race_regon_exc.php / race_regs_1_exc.php
+        $staff = static::is_deadline_staff();
+        $services = RaceDeadlines::service_values($race, $entry, [
+            "transport" => (bool)$input["transport"],
+            "sedadel" => $input["sedadel"],
+            "ubytovani" => (bool)$input["ubytovani"],
+        ], $staff);
 
-        $input["termin"] = $termin;
+        // a member edits their own entry only in the term it was made in
+        $self = (int)$user_id === Session::$user_id;
+        $editable = $termin !== 0 && ($entry === null || empty($race["prihlasky"]) || !$self || (int)$entry["termin"] === $termin);
 
-        // check if the user is already signed in, if yes, extract id
-        if (($output = Database::fetch_assoc("SELECT id FROM `" . Tables::$TBL_ZAVXUS . "` WHERE id_zavod = ? AND id_user = ? LIMIT 1", $race_id, $user_id)) === null) {
-            Database::insert(Tables::$TBL_ZAVXUS, array_merge($input, [
+        if (!$editable) {
+            $any_service_open = $staff
+                || RaceDeadlines::service_open($race, RaceDeadlines::$TRANSPORT)
+                || RaceDeadlines::service_open($race, RaceDeadlines::$ACCOMMODATION);
+
+            if ($entry === null || !$any_service_open) {
+                throw new ApiException("The deadline for entry has been exceeded.", 404);
+            }
+
+            // only transport / accommodation can still change
+            Database::update(Tables::$TBL_ZAVXUS, $services, "WHERE id = ?", $entry["id"]);
+            return;
+        }
+
+        // the entry moves to the current term (no change for a member's own entry, see $editable)
+        $values = array_merge([
+            "kat" => $input["kat"],
+            "pozn" => $input["pozn"],
+            "pozn_in" => $input["pozn_in"],
+            "termin" => $termin,
+        ], $services);
+
+        if ($entry === null) {
+            Database::insert(Tables::$TBL_ZAVXUS, array_merge($values, [
                 "id_user" => $user_id,
                 "id_zavod" => $race_id,
             ]));
         } else {
-            Database::update(Tables::$TBL_ZAVXUS, $input, "WHERE id = ?", $output["id"]);
+            Database::update(Tables::$TBL_ZAVXUS, $values, "WHERE id = ?", $entry["id"]);
         }
     }
 
@@ -180,7 +227,33 @@ class Race implements Endpoint {
         SessionUtils::require_entry_is_not_locked($user_id);
         RaceUtils::require_race_is_not_cancelled($race_id);
 
-        Database::query("DELETE FROM `" . Tables::$TBL_ZAVXUS . "` WHERE `id_zavod` = ? AND `id_user` = ?", $race_id, $user_id);
+        $race = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_RACE . "` WHERE id = ?", $race_id);
+        $entry = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_ZAVXUS . "` WHERE id_zavod = ? AND id_user = ? LIMIT 1", $race_id, $user_id);
+
+        if ($race === null || $entry === null) {
+            return; // nothing to sign out
+        }
+
+        if (!static::is_deadline_staff()) {
+            $termin = RaceDeadlines::registration_term($race);
+
+            // a member cancels only in the term of the entry (the web hides it otherwise),
+            // and not while holding a booking whose service deadline has passed (exact clubs)
+            $closed = $termin === 0
+                || ((int)$user_id === Session::$user_id && !empty($race["prihlasky"]) && (int)$entry["termin"] !== $termin)
+                || RaceDeadlines::has_locked_booking($race, $entry);
+
+            if ($closed) {
+                throw new ApiException("Sign-out is no longer possible. Contact the registrator.", 409);
+            }
+        }
+
+        Database::query("DELETE FROM `" . Tables::$TBL_ZAVXUS . "` WHERE `id` = ?", $entry["id"]);
+    }
+
+    // registrators and the admin may change entries after the deadlines (members $deadlineOverride)
+    private static function is_deadline_staff(): bool {
+        return Session::$policy_regs || Session::$policy_adm;
     }
 
     public static function notify($race_id) {

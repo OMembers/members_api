@@ -802,8 +802,14 @@ paths:
       operationId: postClubRaceRaceIdSigninUserId
       summary: Sign a user in for a race (insert or update).
       description: >
-        Requires managing `user_id`, entry not locked, registration deadline
-        not passed, and the race not cancelled.
+        Requires managing `user_id`, entry not locked, the race not cancelled
+        and an open registration term (`entry_term` of the race). Clubs on
+        members >= 3.5.2.678 use exact deadlines: after the registration
+        deadline an existing entry can still change transport/accommodation
+        while that service is open (`transport_open`, `accommodation_open`);
+        a member edits their own entry only in the term it was made in, and
+        changing a closed service returns 409. Registrators and the admin
+        may change services after their deadlines.
       parameters:
         - $ref: "#/components/parameters/Club"
         - $ref: "#/components/parameters/RaceId"
@@ -838,13 +844,23 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/Error" }
+        "409":
+          description: "Transport or accommodation change after its deadline."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /{club}/race/{race_id}/signout/{user_id}:
     post:
       tags: [Race]
       operationId: postClubRaceRaceIdSignoutUserId
       summary: Sign a user out of a race.
-      description: Requires managing `user_id`, entry not locked, race not cancelled.
+      description: >
+        Requires managing `user_id`, entry not locked, race not cancelled and
+        an open registration term. A member signs themselves out only in the
+        term of the entry, and not while holding a transport/accommodation
+        booking whose deadline has passed. Registrators and the admin skip the
+        deadline checks. Signing out a user who is not signed in does nothing.
       parameters:
         - $ref: "#/components/parameters/Club"
         - $ref: "#/components/parameters/RaceId"
@@ -856,6 +872,11 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "409":
+          description: "Sign-out no longer possible (deadline passed or closed booking)."
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Error" }
 
   /{club}/race/{race_id}/notify:
     post:
@@ -1554,6 +1575,35 @@ components:
         accommodation:
           type: integer
           description: "0 = No, 1 = Yes, 2 = Auto Yes"
+        entry_term:
+          type: integer
+          description: Registration term open now (1-5), 0 when registration is closed.
+        entry_deadlines:
+          type: array
+          items: { type: string, format: date-time, nullable: true }
+          description: >
+            Moment each term in `entries` closes (ISO 8601 with offset, club
+            timezone); registration is open while now is before it. `null`
+            when the term has no deadline.
+        transport_open:
+          type: boolean
+          description: A member can book or change transport now.
+        transport_deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: >
+            Transport deadline (inherits the first registration deadline when
+            not set); `null` when transport is not selectable or the club uses
+            the legacy single deadline.
+        accommodation_open:
+          type: boolean
+          description: A member can book or change accommodation now.
+        accommodation_deadline:
+          type: string
+          format: date-time
+          nullable: true
+          description: Like `transport_deadline`, for accommodation.
         categories:
           type: array
           items: { type: string }
