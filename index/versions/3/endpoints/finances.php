@@ -38,6 +38,32 @@ class Finances implements Endpoint {
         });
     }
 
+    // payment owner, the member paying for the owner (chief_pay) or finance
+    private static function require_payment_access($fin_id) {
+        if (Session::all(Session::$MASK_FIN)) {
+            return;
+        }
+
+        $payment = Database::fetch_assoc(
+            "SELECT fin.id_users_user AS user_id, user.chief_pay
+            FROM `" . Tables::$TBL_FINANCE . "` AS fin
+            LEFT JOIN `" . Tables::$TBL_USER . "` user ON fin.id_users_user = user.id
+            WHERE fin.id = ?",
+            $fin_id
+        );
+
+        if ($payment === null) {
+            throw new ApiException("Transaction not found.", 404);
+        }
+
+        $is_own = (int)$payment["user_id"] === (int)Session::$user_id
+            || ($payment["chief_pay"] !== null && (int)$payment["chief_pay"] === (int)Session::$user_id);
+
+        if (!$is_own) {
+            throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
+        }
+    }
+
     public static function my_overview() {
         return static::user_overview(Session::$user_id);
     }
@@ -108,6 +134,8 @@ class Finances implements Endpoint {
     }
 
     public static function detail($fin_id) {
+        static::require_payment_access($fin_id);
+
         $result = Database::fetch_assoc(
             "SELECT
                 fin.id AS `fin_id`,
@@ -143,33 +171,7 @@ class Finances implements Endpoint {
             $result["race_date"] = static::race_date($result["race_date"]);
         }
 
-        if (($result["user_id"] !== Session::$user_id && $result["chief_pay"] !== Session::$user_id) && !Session::all(Session::$MASK_FIN)) {
-            throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
-        }
-
         response()->json($result);
-    }
-
-    // payment owner, the member paying for the owner (chief_pay) or finance; same rule as detail()
-    private static function require_payment_access($fin_id) {
-        $payment = Database::fetch_assoc(
-            "SELECT fin.id_users_user AS user_id, user.chief_pay
-            FROM `" . Tables::$TBL_FINANCE . "` AS fin
-            LEFT JOIN `" . Tables::$TBL_USER . "` user ON fin.id_users_user = user.id
-            WHERE fin.id = ?",
-            $fin_id
-        );
-
-        if ($payment === null) {
-            throw new ApiException("Transaction not found.", 404);
-        }
-
-        $is_own = (int)$payment["user_id"] === (int)Session::$user_id
-            || ($payment["chief_pay"] !== null && (int)$payment["chief_pay"] === (int)Session::$user_id);
-
-        if (!$is_own && !Session::all(Session::$MASK_FIN)) {
-            throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
-        }
     }
 
     public static function claim_history($fin_id) {
