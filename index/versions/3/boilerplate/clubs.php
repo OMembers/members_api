@@ -24,6 +24,8 @@ class Clubs {
     public static $optional = [
         "TBL_RACE_CARS",
         "TBL_RACE_CAR_PEOPLE",
+        "g_push_defaults_enabled",
+        "g_racetype0_flag",
     ];
 
     // clubs must not end with slash

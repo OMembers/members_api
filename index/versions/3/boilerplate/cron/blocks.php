@@ -72,6 +72,9 @@ class ContentNewsBlock {
 }
 
 class ContentRacesBlock {
+    // same bits as $g_racetype0_flag in members race_enums.php; used when the club cfg lacks it
+    const DEFAULT_RACETYPE0_FLAG = ["Z" => 1, "T" => 2, "S" => 4, "V" => 8, "N" => 16, "J" => 32];
+
     public static $data;
     public static $current_date;
 
@@ -91,8 +94,9 @@ class ContentRacesBlock {
                 $registration = static::getCurrentRegistration($child, static::$current_date);
                 $matched_type = static::matchRaceType($child["typ"], $subscriber["type"]);
                 $matched_subtype = static::matchRaceSubType($child["zebricek"], $subscriber["sub_type"]);
+                $matched_type0 = static::matchRaceType0($child["typ0"] ?? null, $subscriber["typ0"] ?? null);
 
-                if ($registration[0] === 0 || !$matched_type || !$matched_subtype) {
+                if ($registration[0] === 0 || !$matched_type || !$matched_subtype || !$matched_type0) {
                     continue;
                 }
 
@@ -125,7 +129,8 @@ class ContentRacesBlock {
         // subscriber wants changes
         if ($subscriber["active_ch"]) {
             foreach (static::$data as $child) {
-                if (($subscriber["ch_data"] & $child["modify_flag"]) !== 0) {
+                if (($subscriber["ch_data"] & $child["modify_flag"]) !== 0
+                    && static::matchRaceType0($child["typ0"] ?? null, $subscriber["typ0"] ?? null)) {
                     $this->select_changes[] = $child;
                 }
             }
@@ -241,6 +246,19 @@ class ContentRacesBlock {
             }
         }
         return false;
+    }
+
+    public static function matchRaceType0(?string $race_typ0, ?int $mask): bool {
+        // $mask === null: club without the typ0 column in mailinfo, no filtering
+        if ($mask === null) {
+            return true;
+        }
+
+        $flags = Enums::$g_racetype0_flag ?: static::DEFAULT_RACETYPE0_FLAG;
+        // empty or unknown race typ0 counts as a race (Z)
+        $bit = $flags[$race_typ0 ?? ""] ?? $flags["Z"];
+
+        return ($mask & $bit) !== 0;
     }
 
     public static function matchRaceSubType($value, $bitflags) {
