@@ -89,7 +89,7 @@ class Enums {
     public static $g_racetype0;
     public static $g_racetype0_idx;
     public static $g_racetype0_cnt;
-    // optional, see Clubs::$optional; ContentRacesBlock::DEFAULT_RACETYPE0_FLAG is used when missing
+    // optional, see Clubs::$optional; Utils::DEFAULT_RACETYPE0_FLAG is used when missing
     public static $g_racetype0_flag;
 
     // Volby pro sdilenou dopravu

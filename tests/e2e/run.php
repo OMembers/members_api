@@ -89,10 +89,19 @@ $users = [
     REGISTRATOR => ["e2e_regs", 0, 0, 1],
 ];
 
+// the members dump predates mailinfo.notify_type, the API writes it
+q("ALTER TABLE tst_xmailinfo ADD COLUMN IF NOT EXISTS notify_type int(11) UNSIGNED NOT NULL DEFAULT 1");
+q("ALTER TABLE lgc_xmailinfo ADD COLUMN IF NOT EXISTS notify_type int(11) UNSIGNED NOT NULL DEFAULT 1");
+// club "e2e" has the event type columns (members >= the push defaults release), "e2elegacy" does not
+q("ALTER TABLE tst_xmailinfo ADD COLUMN IF NOT EXISTS typ0 int(11) UNSIGNED NOT NULL DEFAULT 63");
+q("ALTER TABLE tst_xmailinfo ADD COLUMN IF NOT EXISTS push_defaults tinyint(1) UNSIGNED NOT NULL DEFAULT 0");
+
 q("DELETE FROM tst_zavxus WHERE id_zavod BETWEEN 9101 AND 9199 OR id_user BETWEEN 9001 AND 9004");
 q("DELETE FROM lgc_zavxus WHERE id_zavod BETWEEN 9101 AND 9199 OR id_user BETWEEN 9001 AND 9004");
 q("DELETE FROM tst_zavod WHERE id BETWEEN 9101 AND 9199");
 q("DELETE FROM lgc_zavod WHERE id BETWEEN 9101 AND 9199");
+q("DELETE FROM tst_xmailinfo WHERE id_user BETWEEN 9001 AND 9004");
+q("DELETE FROM lgc_xmailinfo WHERE id_user BETWEEN 9001 AND 9004");
 q("DELETE FROM tokens WHERE user_id BETWEEN 9001 AND 9004");
 q("DELETE FROM tst_accounts WHERE id BETWEEN 9001 AND 9004");
 q("DELETE FROM tst_users WHERE id BETWEEN 9001 AND 9004");
@@ -251,6 +260,25 @@ check("from_date includes today's race", in_array(9105, $ids, true), true);
 [, $races] = http("GET", "/e2e/races?from_date=" . (new DateTimeImmutable("tomorrow", $TZ))->format("Y-m-d"));
 $ids = array_map(fn($r) => (int)$r["race_id"], $races ?? []);
 check("from_date tomorrow excludes it", in_array(9105, $ids, true), false);
+
+echo "\nnotify settings: event types\n";
+$typeValues = fn(?array $json, string $key) => array_map(fn($i) => [$i["id"], $i["value"]], $json[$key] ?? []);
+[$status, $json] = http("GET", "/e2e/user/notify", $tokens["e2e"][MEMBER]);
+check("user without mailinfo row: GET shows all 5 sports on", [$status, $typeValues($json, "race_types")], [200, [[1, true], [2, true], [4, true], [8, true], [16, true]]]);
+check("notify GET lists 6 event types, all on by default", $typeValues($json, "race_event_types"), [[1, true], [2, true], [4, true], [8, true], [16, true], [32, true]]);
+check("event type names come from the enum", array_column($json["race_event_types"] ?? [], "name"), ["Závod", "Trénink", "Soustředění", "Sportovní vyšetření", "Nákup oblečení", "Jiné"]);
+
+[$status] = http("POST", "/e2e/user/notify", $tokens["e2e"][MEMBER], ["race_event_types" => 2]);
+check("notify POST stores typ0", [$status, (int)row("SELECT typ0 FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["typ0"]], [200, 2]);
+[, $json] = http("GET", "/e2e/user/notify", $tokens["e2e"][MEMBER]);
+check("notify GET reflects stored typ0", $typeValues($json, "race_event_types"), [[1, false], [2, true], [4, false], [8, false], [16, false], [32, false]]);
+[$status] = http("POST", "/e2e/user/notify", $tokens["e2e"][MEMBER], ["send_news" => true]);
+check("notify POST without race_event_types keeps typ0", [$status, (int)row("SELECT typ0 FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["typ0"]], [200, 2]);
+
+[$status, $json] = http("GET", "/e2elegacy/user/notify", $tokens["e2elegacy"][MEMBER]);
+check("legacy club GET has no race_event_types", [$status, array_key_exists("race_event_types", $json ?? [])], [200, false]);
+[$status, $json] = http("POST", "/e2elegacy/user/notify", $tokens["e2elegacy"][MEMBER], ["race_event_types" => 2, "send_news" => true]);
+check("legacy club POST ignores race_event_types", [$status, $json["pushed"] ?? null], [200, ["active_news"]]);
 
 echo "\n$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

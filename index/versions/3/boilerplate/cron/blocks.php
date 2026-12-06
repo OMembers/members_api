@@ -72,8 +72,6 @@ class ContentNewsBlock {
 }
 
 class ContentRacesBlock {
-    // same bits as $g_racetype0_flag in members race_enums.php; used when the club cfg lacks it
-    const DEFAULT_RACETYPE0_FLAG = ["Z" => 1, "T" => 2, "S" => 4, "V" => 8, "N" => 16, "J" => 32];
 
     public static $data;
     public static $current_date;
@@ -254,7 +252,7 @@ class ContentRacesBlock {
             return true;
         }
 
-        $flags = Enums::$g_racetype0_flag ?: static::DEFAULT_RACETYPE0_FLAG;
+        $flags = Utils::racetype0_flags();
         // empty or unknown race typ0 counts as a race (Z)
         $bit = $flags[$race_typ0 ?? ""] ?? $flags["Z"];
 

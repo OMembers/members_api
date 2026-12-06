@@ -603,7 +603,7 @@ paths:
       summary: Update notification settings of the logged-in user.
       description: >
         All fields optional. Bitmask fields (`notify_type`, `race_types`,
-        `rankings`, `send_changes_data`, `send_finances_data`) are sent as
+        `rankings`, `race_event_types`, `send_changes_data`, `send_finances_data`) are sent as
         integers (OR'd id values), even though `GET` returns them unpacked.
       parameters:
         - $ref: "#/components/parameters/Club"
@@ -1854,6 +1854,13 @@ components:
         rankings:
           type: array
           items: { $ref: "#/components/schemas/FlagOption" }
+        race_event_types:
+          type: array
+          description: >
+            Event types (race, training, camp, ...) for the push reminders.
+            Absent in clubs whose members version has no `typ0` column in mailinfo.
+            All on by default.
+          items: { $ref: "#/components/schemas/FlagOption" }
         send_changes: { type: boolean }
         send_changes_data:
           type: array
@@ -1888,6 +1895,9 @@ components:
         days_before: { type: integer }
         race_types: { type: integer }
         rankings: { type: integer }
+        race_event_types:
+          type: integer
+          description: Bitmask of event types (`race_event_types[].id`). Ignored in clubs without the `typ0` column.
         send_changes: { type: boolean }
         send_changes_data: { type: integer }
         send_finances: { type: boolean }

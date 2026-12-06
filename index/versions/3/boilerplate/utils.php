@@ -9,6 +9,31 @@ require_once __DIR__ . "/race_deadlines.php";
 use Core\ApiException;
 
 class Utils {
+    // bits of the race/event types (`typ0`) in mailinfo.typ0; same as $g_racetype0_flag in members race_enums.php
+    const DEFAULT_RACETYPE0_FLAG = ["Z" => 1, "T" => 2, "S" => 4, "V" => 8, "N" => 16, "J" => 32];
+
+    private static array $mailinfo_columns = [];
+
+    public static function racetype0_flags(): array {
+        // the club cfg may lack $g_racetype0_flag (older members), fall back to the default map
+        return Enums::$g_racetype0_flag ?: static::DEFAULT_RACETYPE0_FLAG;
+    }
+
+    public static function racetype0_mask(): int {
+        // all event types on
+        return array_reduce(static::racetype0_flags(), fn($mask, $bit) => $mask | $bit, 0);
+    }
+
+    public static function mailinfo_has_column(string $column): bool {
+        // one request serves one club, the table name still keys the cache
+        $key = Tables::$TBL_MAILINFO . "." . $column;
+        if (!isset(static::$mailinfo_columns[$key])) {
+            static::$mailinfo_columns[$key] = (bool)Database::fetch_assoc("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ?", Tables::$TBL_MAILINFO, $column);
+        }
+
+        return static::$mailinfo_columns[$key];
+    }
+
     public static function getCurrentDate() {
         // midnight of today in the club timezone
         return Timezone::today();
