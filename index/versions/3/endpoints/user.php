@@ -334,6 +334,10 @@ class User implements Endpoint {
             }
         }
 
+        if (isset($input["typ0"])) {
+            $input["typ0"] &= Utils::racetype0_mask();
+        }
+
         // use array_key_exists as email is nullable
         if (array_key_exists("email", $input) && $input["email"] === null) {
             // if email is null then use default email and disable email notifications

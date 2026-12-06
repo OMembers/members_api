@@ -53,20 +53,34 @@ class PushDefaults {
                 return false;
             }
 
+            $tf_before = (int)$row["active_tf"] === 1;
+            $ch_before = (int)$row["active_ch"] === 1;
+            // a row that produced no mail at all: the mail bit (set by the legacy defaults) is cleared
+            $nothing_active = !(int)$row["active_news"] && !$tf_before && !$ch_before
+                && !(int)$row["active_fin"] && !(int)$row["active_finf"] && !(int)$row["active_rg"];
+            $notify_type = (int)$row["notify_type"] | static::NOTIFY_TYPE_PUSH;
+            if ($nothing_active) {
+                $notify_type &= ~1;
+            }
+
             $update = [
-                "active_tf" => 1,
                 "active_ch" => 1,
                 "ch_data" => (int)$row["ch_data"] | static::CH_DATA_RACE_ADDED,
                 "active_news" => 1,
-                "notify_type" => (int)$row["notify_type"] | static::NOTIFY_TYPE_PUSH,
+                "notify_type" => $notify_type,
                 "push_defaults" => 1,
             ];
 
-            if (!(int)$row["active_tf"]) {
-                // race reminders were off: start from the defaults, all sports
-                $defaults = User::__default_notify_values($user_id);
-                $update["daysbefore"] = $defaults["daysbefore"];
-                $update["type"] = $defaults["type"];
+            // changes-only user (reminders off, changes on) does not get race reminders switched on
+            if ($tf_before || !$ch_before) {
+                $update["active_tf"] = 1;
+                if (!$tf_before) {
+                    // race reminders were off: start from the defaults, all sports, no rankings
+                    $defaults = User::__default_notify_values($user_id);
+                    $update["daysbefore"] = $defaults["daysbefore"];
+                    $update["type"] = $defaults["type"];
+                    $update["sub_type"] = $defaults["sub_type"];
+                }
             }
 
             if (Utils::mailinfo_has_column("typ0")) {

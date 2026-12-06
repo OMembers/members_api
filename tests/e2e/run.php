@@ -272,6 +272,9 @@ check("event type names come from the enum", array_column($json["race_event_type
 check("notify POST stores typ0", [$status, (int)row("SELECT typ0 FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["typ0"]], [200, 2]);
 [, $json] = http("GET", "/e2e/user/notify", $tokens["e2e"][MEMBER]);
 check("notify GET reflects stored typ0", $typeValues($json, "race_event_types"), [[1, false], [2, true], [4, false], [8, false], [16, false], [32, false]]);
+[$status] = http("POST", "/e2e/user/notify", $tokens["e2e"][MEMBER], ["race_event_types" => 127]);
+check("notify POST clamps race_event_types to the mask", [$status, (int)row("SELECT typ0 FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["typ0"]], [200, 63]);
+[$status] = http("POST", "/e2e/user/notify", $tokens["e2e"][MEMBER], ["race_event_types" => 2]);
 [$status] = http("POST", "/e2e/user/notify", $tokens["e2e"][MEMBER], ["send_news" => true]);
 check("notify POST without race_event_types keeps typ0", [$status, (int)row("SELECT typ0 FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["typ0"]], [200, 2]);
 
@@ -306,8 +309,24 @@ check("existing race reminders get T|S added, not replaced", [$json["defaults_ap
 // changes-only user: reminders were off, so they start from defaults, typ0 widened not narrowed
 q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, active_ch, ch_data, typ0, notify_type) VALUES (?, 'c@d.cz', 9, 1, 0, 1, 4, 16, 1)", OVECKA);
 [, $json] = $enable("e2e", OVECKA, ["apply_defaults" => true]);
-check("changes-only user keeps typ0 (T|S added) and ch_data", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
-    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 22, "ch_data" => 6, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]]);
+check("changes-only user: reminders stay off, typ0 T|S added, ch_data kept", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
+    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 0, "active_ch" => 1, "typ0" => 22, "ch_data" => 6, "daysbefore" => 9, "type" => 1, "push_defaults" => 1]]);
+
+// row producing no mail at all: the mail bit is cleared; any active mail category keeps it
+q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
+q("INSERT INTO tst_xmailinfo (id_user, email, active_news, active_tf, active_ch, active_fin, active_finf, active_rg, notify_type) VALUES (?, 'e@f.cz', 0, 0, 0, 0, 0, 0, 1)", MEMBER);
+$enable("e2e", MEMBER, ["apply_defaults" => true]);
+check("existing row with nothing on: mail bit cleared", (int)$mail(MEMBER)["notify_type"], 2);
+q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
+q("INSERT INTO tst_xmailinfo (id_user, email, active_news, active_tf, active_ch, active_fin, notify_type) VALUES (?, 'e@f.cz', 0, 0, 0, 1, 1)", MEMBER);
+$enable("e2e", MEMBER, ["apply_defaults" => true]);
+check("existing row with finances on: mail bit kept", (int)$mail(MEMBER)["notify_type"], 3);
+
+// reminders turned on from off also reset the rankings filter
+q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
+q("INSERT INTO tst_xmailinfo (id_user, email, active_tf, active_ch, sub_type, notify_type) VALUES (?, 'e@f.cz', 0, 0, 8, 1)", MEMBER);
+$enable("e2e", MEMBER, ["apply_defaults" => true]);
+check("reminders off to on resets sub_type", $pick($mail(MEMBER), ["active_tf", "sub_type", "daysbefore", "type"]), ["active_tf" => 1, "sub_type" => 0, "daysbefore" => 3, "type" => 31]);
 
 // repeated calls never duplicate the mailinfo row (MyISAM: no unique key on id_user)
 q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
