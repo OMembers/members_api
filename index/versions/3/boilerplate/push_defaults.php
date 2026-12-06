@@ -22,11 +22,21 @@ class PushDefaults {
             return false;
         }
 
+        // mailinfo is MyISAM without a unique key on id_user in production: transactions and
+        // FOR UPDATE do not serialize anything there, so concurrent calls for the same user
+        // are serialized with an engine independent named lock instead
+        $lock = Database::fetch_assoc("SELECT GET_LOCK(CONCAT(DATABASE(), '.push_defaults.', ?), 5) AS locked", $user_id);
+        if ((int)($lock["locked"] ?? 0) !== 1) {
+            return false;
+        }
+
         $mysqli = Database::mysqli();
-        $mysqli->begin_transaction();
 
         try {
-            $row = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_MAILINFO . "` WHERE `id_user` = ? FOR UPDATE", $user_id);
+            // the transaction only makes the update atomic on InnoDB; harmless on MyISAM
+            $mysqli->begin_transaction();
+
+            $row = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_MAILINFO . "` WHERE `id_user` = ? LIMIT 1", $user_id);
 
             if ($row === null) {
                 // new row is push only, the mail bit stays off
@@ -74,6 +84,8 @@ class PushDefaults {
         } catch (\Throwable $e) {
             $mysqli->rollback();
             throw $e;
+        } finally {
+            Database::query("SELECT RELEASE_LOCK(CONCAT(DATABASE(), '.push_defaults.', ?))", $user_id);
         }
     }
 }

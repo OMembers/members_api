@@ -309,6 +309,13 @@ q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, activ
 check("changes-only user keeps typ0 (T|S added) and ch_data", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
     [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 22, "ch_data" => 6, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]]);
 
+// repeated calls never duplicate the mailinfo row (MyISAM: no unique key on id_user)
+q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
+$enable("e2e", MEMBER, ["apply_defaults" => true]);
+$enable("e2e", MEMBER, ["apply_defaults" => true]);
+check("two enables create exactly one mailinfo row", (int)row("SELECT COUNT(*) AS c FROM tst_xmailinfo WHERE id_user = ?", MEMBER)["c"], 1);
+check("pre-existing row is not duplicated by enable", (int)row("SELECT COUNT(*) AS c FROM tst_xmailinfo WHERE id_user = ?", CHIEF)["c"], 1);
+
 // without apply_defaults (old app) nothing changes
 q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
 [$status, $json] = $enable("e2e", MEMBER);

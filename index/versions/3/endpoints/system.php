@@ -11,6 +11,7 @@ require_once __DIR__ . "/../boilerplate/middlewares.php";
 require_once __DIR__ . "/../boilerplate/push_defaults.php";
 
 use Core\ApiException;
+use Core\Logging;
 use Manifest;
 
 class System implements Endpoint {
@@ -110,9 +111,17 @@ class System implements Endpoint {
                 `fcm_token_timestamp` = VALUES(`fcm_token_timestamp`)
         ", Session::$device, Session::$user_id, $token, time(), time());
 
-        response()->json([
-            "defaults_applied" => $apply_defaults && PushDefaults::apply(Session::$user_id),
-        ]);
+        // the token is already saved, a failure here must not fail the request
+        $applied = false;
+        if ($apply_defaults) {
+            try {
+                $applied = PushDefaults::apply(Session::$user_id);
+            } catch (\Throwable $e) {
+                Logging::error("Push defaults for user " . Session::$user_id . " failed: " . $e->getMessage());
+            }
+        }
+
+        response()->json(["defaults_applied" => $applied]);
     }
 
     public static function fcm_token_delete() {
