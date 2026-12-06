@@ -180,9 +180,9 @@ class Race implements Endpoint {
         // exact deadlines, same rules as members us_race_regon_exc.php / race_regs_1_exc.php
         $staff = static::is_deadline_staff();
         $services = RaceDeadlines::service_values($race, $entry, [
-            "transport" => static::to_bool($input["transport"]),
+            "transport" => (bool)$input["transport"],
             "sedadel" => $input["sedadel"],
-            "ubytovani" => static::to_bool($input["ubytovani"]),
+            "ubytovani" => (bool)$input["ubytovani"],
         ], $staff);
 
         // a member edits their own entry only in the term it was made in
@@ -254,10 +254,6 @@ class Race implements Endpoint {
     // registrators and the admin may change entries after the deadlines (members $deadlineOverride)
     private static function is_deadline_staff(): bool {
         return Session::$policy_regs || Session::$policy_adm;
-    }
-
-    private static function to_bool($value): bool {
-        return $value === true || $value === 1 || $value === "1" || $value === "true";
     }
 
     public static function notify($race_id) {

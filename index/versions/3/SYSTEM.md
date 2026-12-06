@@ -53,7 +53,7 @@ Nastaví/aktualizuje FCM (push) token pre aktuálne zariadenie prihláseného po
 
 ### `fcm_token_delete()`
 
-Zruší FCM token pre aktuálne zariadenie (nastaví `fcm_token = NULL`). Samotný záznam zariadenia ostáva zachovaný — ide teda o odhlásenie z push notifikácií, nie o zmazanie zariadenia.
+Zruší FCM token pre aktuálne zariadenie (nastaví `fcm_token = ''`). Samotný záznam zariadenia ostáva zachovaný — ide teda o odhlásenie z push notifikácií, nie o zmazanie zariadenia.
 
 ### `device_update()`
 
