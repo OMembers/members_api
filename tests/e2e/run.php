@@ -293,23 +293,23 @@ q("DELETE FROM tst_xmailinfo WHERE id_user BETWEEN 9001 AND 9004");
 [$status, $json] = $enable("e2e", REGISTRATOR, ["apply_defaults" => true]);
 check("first enable without mailinfo row: 200, defaults_applied", [$status, $json["defaults_applied"] ?? null], [200, true]);
 check("first enable inserts push-only defaults", $pick($mail(REGISTRATOR), $cols),
-    ["notify_type" => 2, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 6, "ch_data" => 2, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]);
+    ["notify_type" => 2, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 22, "ch_data" => 2, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]);
 check("token is saved", (bool)row("SELECT 1 FROM tokens WHERE user_id = ? AND fcm_token = ?", REGISTRATOR, "e2e-fcm-" . REGISTRATOR), true);
 
 [, $json] = http("POST", "/e2e/user/notify", $tokens["e2e"][REGISTRATOR], ["race_event_types" => 1]);
 [$status, $json] = $enable("e2e", REGISTRATOR, ["apply_defaults" => true]);
 check("second enable changes nothing", [$status, $json["defaults_applied"] ?? null, $pick($mail(REGISTRATOR), ["typ0", "push_defaults"])], [200, false, ["typ0" => 1, "push_defaults" => 1]]);
 
-// mail user with race reminders: T|S added, daysbefore/type kept, mail bit kept
+// mail user with race reminders: T|S|N added, daysbefore/type kept, mail bit kept
 q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, typ0, notify_type) VALUES (?, 'a@b.cz', 7, 3, 1, 1, 1)", CHIEF);
 [, $json] = $enable("e2e", CHIEF, ["apply_defaults" => true]);
-check("existing race reminders get T|S added, not replaced", [$json["defaults_applied"] ?? null, $pick($mail(CHIEF), $cols)],
-    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 7, "ch_data" => 2, "daysbefore" => 7, "type" => 3, "push_defaults" => 1]]);
+check("existing race reminders get T|S|N added, not replaced", [$json["defaults_applied"] ?? null, $pick($mail(CHIEF), $cols)],
+    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 23, "ch_data" => 2, "daysbefore" => 7, "type" => 3, "push_defaults" => 1]]);
 
 // changes-only user: reminders were off, so they start from defaults, typ0 widened not narrowed
 q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, active_ch, ch_data, typ0, notify_type) VALUES (?, 'c@d.cz', 9, 1, 0, 1, 4, 16, 1)", OVECKA);
 [, $json] = $enable("e2e", OVECKA, ["apply_defaults" => true]);
-check("changes-only user: reminders stay off, typ0 T|S added, ch_data kept", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
+check("changes-only user: reminders stay off, typ0 T|S|N added, ch_data kept", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
     [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 0, "active_ch" => 1, "typ0" => 22, "ch_data" => 6, "daysbefore" => 9, "type" => 1, "push_defaults" => 1]]);
 
 // row producing no mail at all: the mail bit is cleared; any active mail category keeps it

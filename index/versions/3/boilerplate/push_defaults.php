@@ -86,7 +86,8 @@ class PushDefaults {
             if (Utils::mailinfo_has_column("typ0")) {
                 // typ0 is shared by reminders and changes: never narrow it
                 $flags = Utils::racetype0_flags();
-                $mask = ($flags["T"] ?? 0) | ($flags["S"] ?? 0);
+                // trainings, camps and clubwear orders
+                $mask = ($flags["T"] ?? 0) | ($flags["S"] ?? 0) | ($flags["N"] ?? 0);
                 $none_active = !(int)$row["active_tf"] && !(int)$row["active_ch"];
                 $update["typ0"] = $none_active ? $mask : ((int)$row["typ0"] | $mask);
             }
