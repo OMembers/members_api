@@ -52,3 +52,6 @@ $g_race_accommodation_default = 1;
 $g_custom_entry_list_text = "";
 
 $g_timezone = "Europe/Prague";
+
+// club opted in to the push defaults on first push enable (club "e2enoflag" has the same tables but not this)
+$g_push_defaults_enabled = true;

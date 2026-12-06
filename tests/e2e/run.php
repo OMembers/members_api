@@ -158,7 +158,7 @@ race("lgc_zavod", 9153, ["datum" => $today, "prihlasky" => 0]);                 
 
 // tokens are per club (each club signs with its own JWT secret)
 $tokens = [];
-foreach (["e2e", "e2elegacy"] as $club) {
+foreach (["e2e", "e2elegacy", "e2enoflag"] as $club) {
     foreach ($users as $id => [$login]) {
         [$status, $json] = http("POST", "/$club/system/login", null, ["username" => $login, "password" => $PASSWORD]);
         $tokens[$club][$id] = $json["access_token"] ?? null;
@@ -279,6 +279,55 @@ check("notify POST without race_event_types keeps typ0", [$status, (int)row("SEL
 check("legacy club GET has no race_event_types", [$status, array_key_exists("race_event_types", $json ?? [])], [200, false]);
 [$status, $json] = http("POST", "/e2elegacy/user/notify", $tokens["e2elegacy"][MEMBER], ["race_event_types" => 2, "send_news" => true]);
 check("legacy club POST ignores race_event_types", [$status, $json["pushed"] ?? null], [200, ["active_news"]]);
+
+echo "\npush defaults on first push enable\n";
+$mail = fn(int $user, string $table = "tst_xmailinfo") => row("SELECT * FROM `$table` WHERE id_user = ?", $user);
+$enable = fn(string $club, int $user, array $extra = []) => http("POST", "/$club/system/device/fcm_token", $tokens[$club][$user], ["token" => "e2e-fcm-$user"] + $extra);
+$pick = fn(?array $r, array $cols) => $r === null ? null : array_map(fn($c) => (int)$r[$c], array_combine($cols, $cols));
+$cols = ["notify_type", "active_news", "active_tf", "active_ch", "typ0", "ch_data", "daysbefore", "type", "push_defaults"];
+q("DELETE FROM tst_xmailinfo WHERE id_user BETWEEN 9001 AND 9004");
+
+[$status, $json] = $enable("e2e", REGISTRATOR, ["apply_defaults" => true]);
+check("first enable without mailinfo row: 200, defaults_applied", [$status, $json["defaults_applied"] ?? null], [200, true]);
+check("first enable inserts push-only defaults", $pick($mail(REGISTRATOR), $cols),
+    ["notify_type" => 2, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 6, "ch_data" => 2, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]);
+check("token is saved", (bool)row("SELECT 1 FROM tokens WHERE user_id = ? AND fcm_token = ?", REGISTRATOR, "e2e-fcm-" . REGISTRATOR), true);
+
+[, $json] = http("POST", "/e2e/user/notify", $tokens["e2e"][REGISTRATOR], ["race_event_types" => 1]);
+[$status, $json] = $enable("e2e", REGISTRATOR, ["apply_defaults" => true]);
+check("second enable changes nothing", [$status, $json["defaults_applied"] ?? null, $pick($mail(REGISTRATOR), ["typ0", "push_defaults"])], [200, false, ["typ0" => 1, "push_defaults" => 1]]);
+
+// mail user with race reminders: T|S added, daysbefore/type kept, mail bit kept
+q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, typ0, notify_type) VALUES (?, 'a@b.cz', 7, 3, 1, 1, 1)", CHIEF);
+[, $json] = $enable("e2e", CHIEF, ["apply_defaults" => true]);
+check("existing race reminders get T|S added, not replaced", [$json["defaults_applied"] ?? null, $pick($mail(CHIEF), $cols)],
+    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 7, "ch_data" => 2, "daysbefore" => 7, "type" => 3, "push_defaults" => 1]]);
+
+// changes-only user: reminders were off, so they start from defaults, typ0 widened not narrowed
+q("INSERT INTO tst_xmailinfo (id_user, email, daysbefore, type, active_tf, active_ch, ch_data, typ0, notify_type) VALUES (?, 'c@d.cz', 9, 1, 0, 1, 4, 16, 1)", OVECKA);
+[, $json] = $enable("e2e", OVECKA, ["apply_defaults" => true]);
+check("changes-only user keeps typ0 (T|S added) and ch_data", [$json["defaults_applied"] ?? null, $pick($mail(OVECKA), $cols)],
+    [true, ["notify_type" => 3, "active_news" => 1, "active_tf" => 1, "active_ch" => 1, "typ0" => 22, "ch_data" => 6, "daysbefore" => 3, "type" => 31, "push_defaults" => 1]]);
+
+// without apply_defaults (old app) nothing changes
+q("DELETE FROM tst_xmailinfo WHERE id_user = ?", MEMBER);
+[$status, $json] = $enable("e2e", MEMBER);
+check("without apply_defaults nothing changes", [$status, $json["defaults_applied"] ?? null, $mail(MEMBER)], [200, false, null]);
+[$status, $json] = $enable("e2e", MEMBER, ["apply_defaults" => false]);
+check("apply_defaults=false nothing changes", [$status, $json["defaults_applied"] ?? null, $mail(MEMBER)], [200, false, null]);
+
+// club with the setting off (same tables, columns present)
+[$status, $json] = $enable("e2enoflag", MEMBER, ["apply_defaults" => true]);
+check("club with g_push_defaults_enabled off: nothing", [$status, $json["defaults_applied"] ?? null, $mail(MEMBER)], [200, false, null]);
+check("club with setting off still saves the token", (bool)row("SELECT 1 FROM tokens WHERE user_id = ? AND fcm_token = ?", MEMBER, "e2e-fcm-" . MEMBER), true);
+
+// legacy club: no push_defaults column
+q("DELETE FROM lgc_xmailinfo WHERE id_user = ?", MEMBER);
+[$status, $json] = $enable("e2elegacy", MEMBER, ["apply_defaults" => true]);
+check("legacy club without column: token saved, no error", [$status, $json["defaults_applied"] ?? null, $mail(MEMBER, "lgc_xmailinfo")], [200, false, null]);
+
+[$status] = $enable("e2e", MEMBER, ["apply_defaults" => "maybe"]);
+check("invalid apply_defaults is rejected", $status, 400);
 
 echo "\n$passed passed, $failed failed\n";
 exit($failed ? 1 : 0);

@@ -8,6 +8,7 @@ require_once __DIR__ . "/../boilerplate/database.php";
 require_once __DIR__ . "/../boilerplate/endpoint.php";
 require_once __DIR__ . "/../boilerplate/config.php";
 require_once __DIR__ . "/../boilerplate/middlewares.php";
+require_once __DIR__ . "/../boilerplate/push_defaults.php";
 
 use Core\ApiException;
 use Manifest;
@@ -92,6 +93,7 @@ class System implements Endpoint {
         }
 
         $token = Input::key("token");
+        $apply_defaults = Input::key("apply_defaults", required: false, default: 0, filter: Input::$FILTER_BOOL) === 1;
 
         Database::query("
             INSERT INTO " . Tables::$TBL_TOKENS . " (
@@ -107,6 +109,10 @@ class System implements Endpoint {
                 `fcm_token` = VALUES(`fcm_token`),
                 `fcm_token_timestamp` = VALUES(`fcm_token_timestamp`)
         ", Session::$device, Session::$user_id, $token, time(), time());
+
+        response()->json([
+            "defaults_applied" => $apply_defaults && PushDefaults::apply(Session::$user_id),
+        ]);
     }
 
     public static function fcm_token_delete() {

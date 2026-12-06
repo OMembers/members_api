@@ -166,9 +166,24 @@ paths:
               required: [token]
               properties:
                 token: { type: string }
+                apply_defaults:
+                  type: boolean
+                  default: false
+                  description: >
+                    Set by the app when the user turns push on. If the club enabled push defaults
+                    and the user has not got them yet, push notifications (race reminders, changes,
+                    news) are switched on once per user. The app then reloads /user/notify.
       responses:
         "200":
-          description: Updated, no body.
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaults_applied:
+                    type: boolean
+                    description: Whether the default push notification settings were applied by this call.
         "401":
           $ref: "#/components/responses/Unauthorized"
     delete:

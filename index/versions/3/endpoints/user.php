@@ -373,8 +373,8 @@ class User implements Endpoint {
         ]);
     }
 
-    private static function __default_notify_values() {
-        $output = Database::fetch_assoc("SELECT `email` FROM " . Tables::$TBL_USER . " WHERE `id` = ? LIMIT 1", Session::$user_id);
+    public static function __default_notify_values(?int $user_id = null) {
+        $output = Database::fetch_assoc("SELECT `email` FROM " . Tables::$TBL_USER . " WHERE `id` = ? LIMIT 1", $user_id ?? Session::$user_id);
 
         return [
             "email" => $output["email"] ?? "",
