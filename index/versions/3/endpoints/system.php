@@ -66,13 +66,17 @@ class System implements Endpoint {
         $device = openssl_random_pseudo_bytes(16);
         $device = vsprintf("%s%s-%s-%s-%s-%s%s%s", str_split(bin2hex($device), 4));
 
-        Database::insert(Tables::$TBL_TOKENS, [
-            "user_id" => $user_id,
-            "device" => $device,
-            "device_name" => $device_name,
-            "app_version" => $app_version,
-            "fcm_token" => "",
-        ]);
+        // all NOT NULL columns without a default must be set (strict sql_mode)
+        Database::query("
+            INSERT INTO `" . Tables::$TBL_TOKENS . "` (
+                user_id,
+                device,
+                device_name,
+                app_version,
+                fcm_token,
+                app_last_opened
+            ) VALUES (?, ?, ?, ?, '', FROM_UNIXTIME(?))
+        ", $user_id, $device, $device_name, $app_version, time());
 
         response()->json([
             "access_token" => Session::generate_access_token($user_id, $expiration, $device),
@@ -93,13 +97,16 @@ class System implements Endpoint {
             INSERT INTO " . Tables::$TBL_TOKENS . " (
                 `device`,
                 `user_id`,
+                `device_name`,
+                `app_version`,
                 `fcm_token`,
-                `fcm_token_timestamp`
-            ) VALUES (?, ?, ?, FROM_UNIXTIME(?))
+                `fcm_token_timestamp`,
+                `app_last_opened`
+            ) VALUES (?, ?, '', '', ?, FROM_UNIXTIME(?), FROM_UNIXTIME(?))
             ON DUPLICATE KEY UPDATE
                 `fcm_token` = VALUES(`fcm_token`),
                 `fcm_token_timestamp` = VALUES(`fcm_token_timestamp`)
-        ", Session::$device, Session::$user_id, $token, time());
+        ", Session::$device, Session::$user_id, $token, time(), time());
     }
 
     public static function fcm_token_delete() {
@@ -107,7 +114,7 @@ class System implements Endpoint {
             throw new ApiException("Device is required.", 400);
         }
 
-        Database::query("UPDATE `" . Tables::$TBL_TOKENS . "` SET `fcm_token` = NULL WHERE `device` = ? AND `user_id` = ?", Session::$device, Session::$user_id);
+        Database::query("UPDATE `" . Tables::$TBL_TOKENS . "` SET `fcm_token` = '' WHERE `device` = ? AND `user_id` = ?", Session::$device, Session::$user_id);
     }
 
     public static function device_update() {
@@ -124,8 +131,9 @@ class System implements Endpoint {
                 user_id,
                 device_name,
                 app_version,
+                fcm_token,
                 app_last_opened
-            ) VALUES (?, ?, ?, ?, FROM_UNIXTIME(?))
+            ) VALUES (?, ?, ?, ?, '', FROM_UNIXTIME(?))
             ON DUPLICATE KEY UPDATE
                 device_name = VALUES(device_name),
                 app_version = VALUES(app_version),

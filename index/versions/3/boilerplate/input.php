@@ -80,6 +80,12 @@ class Input {
             $value = static::$data[$key];
 
             if ($filter === null || static::validate($value, $filter)) {
+                // booleans are stored in tinyint columns; mysqli would bind false as '',
+                // which MySQL in strict sql_mode rejects ("Incorrect integer value")
+                if ($filter === static::$FILTER_BOOL) {
+                    return ($value === true || $value === "true") ? 1 : 0;
+                }
+
                 return $value;
             }
 
