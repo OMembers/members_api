@@ -36,8 +36,7 @@ check("member cannot read overview of others", $status, 403);
 [$status] = http("GET", "/e2e/finances/user/" . OVECKA, $t[CHIEF]);
 check("payer cannot read overview of a paid-for member by id", $status, 403);
 [$status, $json] = http("GET", "/e2e/finances/user/" . MEMBER, $t[MEMBER]);
-known_bug("member reads own overview by id", [$status, $json[0]["user_id"] ?? null], [200, MEMBER],
-    "user_overview() compares the string route param with int Session::\$user_id using !==, so the self check never matches -> 403");
+check("member reads own overview by id", [$status, (int)($json[0]["user_id"] ?? 0)], [200, MEMBER]);
 
 [$status, $json] = http("GET", "/e2e/finances/history", $t[MEMBER]);
 $history = ids($json, "fin_id");
