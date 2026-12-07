@@ -23,6 +23,7 @@ class User implements Endpoint {
                 Router::get("/{user_id}/races", [static::class, "user_races"])->where($user_id);
                 Router::get("/{user_id}/devices", [static::class, "user_devices"])->where($user_id);
                 Router::post("/{user_id}/notify", [static::class, "user_send_notify"])->where($user_id);
+                Router::get("/{user_id}/contact", [static::class, "contact"])->where($user_id);
                 Router::get("/{user_id}/profile", [static::class, "user_profile"])->where($user_id);
                 Router::post("/{user_id}/profile", [static::class, "user_profile_update"])->where($user_id);
                 Router::get("/{user_id}/policies", [static::class, "user_policies"])->where($user_id);
@@ -61,6 +62,34 @@ class User implements Endpoint {
                 chief_pay
             FROM `" . Tables::$TBL_USER . "`
             WHERE id = ?",
+            $user_id
+        );
+
+        if ($result === null) {
+            throw new ApiException("User not found.", 404);
+        }
+
+        response()->json($result);
+    }
+
+    // Club directory: contact details of a visible member, as the web shows them to any
+    // logged-in member (view_address.php). No birth date or birth number.
+    public static function contact($user_id) {
+        $result = Database::fetch_assoc(
+            "SELECT
+                id AS user_id,
+                jmeno AS name,
+                prijmeni AS surname,
+                sort_name,
+                email,
+                adresa AS address,
+                mesto AS city,
+                psc AS postal_code,
+                tel_mobil AS phone,
+                tel_domu AS phone_home,
+                tel_zam AS phone_work
+            FROM `" . Tables::$TBL_USER . "`
+            WHERE id = ? AND hidden = 0",
             $user_id
         );
 

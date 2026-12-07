@@ -15,6 +15,7 @@ Trieda definuje REST endpointy pre správu používateľských profilov, správu
 | GET    | `/user/{user_id}/races`    | `user_races`                          | áno  |
 | GET    | `/user/{user_id}/devices`  | `user_devices`                        | áno  |
 | POST   | `/user/{user_id}/notify`   | `user_send_notify`                    | áno  |
+| GET    | `/user/{user_id}/contact`  | `contact`                             | áno  |
 | GET    | `/user/{user_id}/profile`  | `user_profile`                        | áno  |
 | POST   | `/user/{user_id}/profile`  | `user_profile_update`                 | áno  |
 | GET    | `/user/{user_id}/policies` | `user_policies` _(@unimplemented)_    | áno  |
@@ -43,6 +44,13 @@ Vráti základné údaje o používateľovi: `user_id`, `name`, `surname`, `sort
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola oprávnení. Ktokoľvek prihlásený vidí základné údaje kohokoľvek.
 - `404`, ak používateľ neexistuje.
+
+### `contact($user_id)`
+
+Adresár klubu: vráti kontaktné údaje viditeľného člena — `user_id`, `name`, `surname`, `sort_name`, `email`, `address`, `city`, `postal_code`, `phone`, `phone_home`, `phone_work`. Rovnaké údaje web zobrazuje každému prihlásenému v `view_address.php`; bez dátumu narodenia a rodného čísla.
+
+- **Prístup:** iba `AuthRequired`.
+- `404`, ak používateľ neexistuje alebo je skrytý (`hidden`).
 
 ### `my_policies()`
 
@@ -226,6 +234,28 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "chief_pay": 12
   }
 ]
+```
+
+---
+
+### `GET /user/{user_id}/contact`
+
+**Output:**
+
+```json
+{
+  "user_id": 12,
+  "name": "Ján",
+  "surname": "Novák",
+  "sort_name": "Novák Ján",
+  "email": "jan@example.com",
+  "address": "Hlavná 1",
+  "city": "Pezinok",
+  "postal_code": "90201",
+  "phone": "+421900000000",
+  "phone_home": "",
+  "phone_work": ""
+}
 ```
 
 ---

@@ -241,6 +241,19 @@ check("legacy sign out after deadline -> 409", $status, 409);
 [$status] = $signout("e2elegacy", 9151, MEMBER, MEMBER);
 check("legacy sign out in term", $status, 200);
 
+echo "\nuser contact (directory)\n";
+q("UPDATE tst_users SET email = 'ovecka@example.com', adresa = 'Ulice 1', tel_mobil = '+420777000003', hidden = 0 WHERE id = ?", OVECKA);
+q("UPDATE tst_users SET hidden = 1 WHERE id = ?", REGISTRATOR);
+[$status, $contact] = http("GET", "/e2e/user/" . OVECKA . "/contact", $tokens["e2e"][MEMBER]);
+check("member sees another member's contact", [$status, $contact["email"] ?? null, $contact["address"] ?? null, $contact["phone"] ?? null],
+    [200, "ovecka@example.com", "Ulice 1", "+420777000003"]);
+check("contact has no birth data", array_intersect(["birth_date", "birth_number", "rc", "datum"], array_keys($contact ?? [])), []);
+[$status] = http("GET", "/e2e/user/" . REGISTRATOR . "/contact", $tokens["e2e"][MEMBER]);
+check("hidden member -> 404", $status, 404);
+[$status] = http("GET", "/e2e/user/" . OVECKA . "/contact");
+check("contact without login -> 401", $status, 401);
+q("UPDATE tst_users SET hidden = 0 WHERE id = ?", REGISTRATOR);
+
 echo "\ntimezone (API server in " . date_default_timezone_get() . ", club Europe/Prague)\n";
 $todayIso = (new DateTimeImmutable("today", $TZ))->format("Y-m-d");
 [, $race] = http("GET", "/e2e/race/9105");
