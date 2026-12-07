@@ -50,6 +50,7 @@ Vráti základné údaje o používateľovi: `user_id`, `name`, `surname`, `sort
 Adresár klubu: vráti kontaktné údaje viditeľného člena — `user_id`, `name`, `surname`, `sort_name`, `email`, `address`, `city`, `postal_code`, `phone`, `phone_home`, `phone_work`. Rovnaké údaje web zobrazuje každému prihlásenému v `view_address.php`; bez dátumu narodenia a rodného čísla.
 
 - **Prístup:** iba `AuthRequired`.
+- **Voliteľné pre klub:** funguje len ak má klub v `_cfg.php` `$g_app_member_contacts = true;`. Inak `404` (predvolene vypnuté).
 - `404`, ak používateľ neexistuje alebo je skrytý (`hidden`).
 
 ### `my_policies()`
@@ -121,7 +122,7 @@ Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3
 
 ### `list()`
 
-Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska, vrátane mobilu (`phone`) pre adresár.
+Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska. Mobil (`phone`) obsahuje len ak má klub zapnuté `$g_app_member_contacts`.
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola. Kompletný adresár používateľov je dostupný komukoľvek prihlásenému.
 

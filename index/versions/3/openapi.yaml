@@ -252,7 +252,7 @@ paths:
       tags: [User]
       operationId: getClubUserUserIdContact
       summary: Contact details of a member (club directory).
-      description: Any authenticated user may view contact details of any visible member, as the web directory shows them. Hidden members return 404.
+      description: Any authenticated user may view contact details of any visible member, as the web directory shows them. Only for clubs with `$g_app_member_contacts = true` in _cfg.php (off by default), otherwise 404. Hidden members return 404.
       parameters:
         - $ref: "#/components/parameters/Club"
         - $ref: "#/components/parameters/UserId"
@@ -1775,7 +1775,7 @@ components:
         sort_name: { type: string }
         si_chip: { type: integer, nullable: true }
         reg: { type: string, nullable: true }
-        phone: { type: string, nullable: true, description: Mobile phone (tel_mobil). }
+        phone: { type: string, nullable: true, description: "Mobile phone (tel_mobil). Present only when the club enables $g_app_member_contacts." }
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 

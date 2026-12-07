@@ -59,6 +59,8 @@ class Config {
     public static $g_race_accommodation_default;
     // public static $g_external_is_connector; // disabled as it is not used in api and not all clubs uses it
     public static $g_custom_entry_list_text;
+    // optional, see Clubs::$optional; true = app shows member contacts (directory) to every logged-in member
+    public static $g_app_member_contacts;
 }
 
 class Enums {

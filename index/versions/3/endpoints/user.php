@@ -75,6 +75,10 @@ class User implements Endpoint {
     // Club directory: contact details of a visible member, as the web shows them to any
     // logged-in member (view_address.php). No birth date or birth number.
     public static function contact($user_id) {
+        if (!Config::$g_app_member_contacts) {
+            throw new ApiException("Member contacts are not enabled for this club.", 404);
+        }
+
         $result = Database::fetch_assoc(
             "SELECT
                 id AS user_id,
@@ -404,6 +408,9 @@ class User implements Endpoint {
     }
 
     public static function list() {
+        // phone only for clubs with the member directory enabled
+        $phone = Config::$g_app_member_contacts ? "tel_mobil AS phone," : "";
+
         $result = Database::fetch_assoc_all(
             "SELECT
                 id AS user_id,
@@ -412,7 +419,7 @@ class User implements Endpoint {
                 sort_name,
                 si_chip,
                 reg,
-                tel_mobil AS phone,
+                $phone
                 chief_id,
                 chief_pay
             FROM `" . Tables::$TBL_USER . "`

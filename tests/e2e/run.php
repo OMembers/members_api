@@ -256,6 +256,10 @@ check("hidden member -> 404", $status, 404);
 [$status] = http("GET", "/e2e/user/" . OVECKA . "/contact");
 check("contact without login -> 401", $status, 401);
 q("UPDATE tst_users SET hidden = 0 WHERE id = ?", REGISTRATOR);
+[$status] = http("GET", "/e2elegacy/user/" . MEMBER . "/contact", $tokens["e2elegacy"][MEMBER]);
+check("club without \$g_app_member_contacts: contact -> 404", $status, 404);
+[$status, $list] = http("GET", "/e2elegacy/user/list", $tokens["e2elegacy"][MEMBER]);
+check("club without \$g_app_member_contacts: list has no phone", [$status, array_key_exists("phone", $list[0] ?? [])], [200, false]);
 
 echo "\ntimezone (API server in " . date_default_timezone_get() . ", club Europe/Prague)\n";
 $todayIso = (new DateTimeImmutable("today", $TZ))->format("Y-m-d");
