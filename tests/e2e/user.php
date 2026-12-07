@@ -45,7 +45,7 @@ check("finance cannot read other profiles", status($profile(MEMBER, FIN)), 403);
 check("big manager reads any profile", status($profile(MEMBER, BIG)), 200);
 check("small admin reads any profile", status($profile(MEMBER, SADM)), 200);
 [$status] = $profile(9019, BIG);
-known_bug("profile of unknown user -> 404", $status, 404, "user_profile() reads offsets of a null row, PHP warning -> 500");
+check("profile of unknown user -> 404", $status, 404);
 
 $update = fn(int $user, int $as, array $body) => http("POST", "/e2e/user/$user/profile", $t[$as], $body);
 $stored_user = fn(int $user) => row("SELECT jmeno, prijmeni, sort_name, mesto, email, hidden FROM tst_users WHERE id = ?", $user);
