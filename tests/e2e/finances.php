@@ -123,8 +123,9 @@ check("finance only cannot import -> 403", status(http("POST", "/e2e/finances/im
 check("big manager only cannot import -> 403", status(http("POST", "/e2e/finances/import", $t[BIG], $import)), 403);
 [$status, $json] = http("POST", "/e2e/finances/import", $t[BIGFIN], $import);
 check("import: valid payment ok, missing note rejected", [$status, $json[0]["ok"] ?? null, $json[2]["ok"] ?? null], [200, true, false]);
-known_bug("import rejects an invalid amount", [$json[1]["ok"] ?? null, row("SELECT amount FROM tst_finance WHERE id = ?", (int)($json[1]["id"] ?? 0))],
-    [false, null], "payments_import() ignores the return value of Input::validate(), so \"abc\" is stored as amount 0 (lenient sql_mode; strict sql_mode rejects it in the database)");
+check("import rejects an invalid amount", [$json[1]["ok"] ?? null, row("SELECT amount FROM tst_finance WHERE id = ?", (int)($json[1]["id"] ?? 0))],
+    [false, null]);
+check("invalid amount error names the key", $json[1]["error"] ?? null, "Invalid value for amount.");
 $imported = row("SELECT id_users_editor, id_users_user, id_zavod, amount, note, date FROM tst_finance WHERE id = ?", (int)($json[0]["id"] ?? 0));
 check("imported payment stored, editor defaults to caller",
     $imported, ["id_users_editor" => BIGFIN, "id_users_user" => REGISTRATOR, "id_zavod" => 9101, "amount" => -42, "note" => "E2E import", "date" => $today]);

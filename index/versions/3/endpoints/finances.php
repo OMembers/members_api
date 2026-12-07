@@ -266,10 +266,14 @@ class Finances implements Endpoint {
 
         foreach ($array as $child) {
             try {
-                Input::validate($child["user_id"], Input::$FILTER_UINT);
-                Input::validate($child["race_id"], Input::$FILTER_UINT);
-                Input::validate($child["amount"], Input::$FILTER_INT);
-                Input::validate($child["date"], Input::$FILTER_ISO_DATE);
+                foreach (["user_id" => Input::$FILTER_UINT, "race_id" => Input::$FILTER_UINT, "amount" => Input::$FILTER_INT, "date" => Input::$FILTER_ISO_DATE] as $key => $filter) {
+                    if (!isset($child[$key])) {
+                        throw new ApiUndefinedKeyException($key);
+                    }
+                    if (!Input::validate($child[$key], $filter)) {
+                        throw new ApiException("Invalid value for $key.", 400);
+                    }
+                }
 
                 if (!isset($child["note"])) {
                     throw new ApiUndefinedKeyException("note");
