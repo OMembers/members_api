@@ -121,7 +121,7 @@ Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3
 
 ### `list()`
 
-Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska.
+Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska, vrátane mobilu (`phone`) pre adresár.
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola. Kompletný adresár používateľov je dostupný komukoľvek prihlásenému.
 
@@ -527,6 +527,7 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "sort_name": "Novák Ján",
     "si_chip": 123456,
     "reg": "SVK12345",
+    "phone": "+421900000000",
     "chief_id": null,
     "chief_pay": null
   }

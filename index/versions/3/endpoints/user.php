@@ -412,6 +412,7 @@ class User implements Endpoint {
                 sort_name,
                 si_chip,
                 reg,
+                tel_mobil AS phone,
                 chief_id,
                 chief_pay
             FROM `" . Tables::$TBL_USER . "`

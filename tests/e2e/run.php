@@ -248,6 +248,9 @@ q("UPDATE tst_users SET hidden = 1 WHERE id = ?", REGISTRATOR);
 check("member sees another member's contact", [$status, $contact["email"] ?? null, $contact["address"] ?? null, $contact["phone"] ?? null],
     [200, "ovecka@example.com", "Ulice 1", "+420777000003"]);
 check("contact has no birth data", array_intersect(["birth_date", "birth_number", "rc", "datum"], array_keys($contact ?? [])), []);
+[$status, $list] = http("GET", "/e2e/user/list", $tokens["e2e"][MEMBER]);
+$listed = array_column($list ?? [], "phone", "user_id");
+check("list has mobile phone, hides hidden members", [$status, $listed[OVECKA] ?? null, array_key_exists(REGISTRATOR, $listed)], [200, "+420777000003", false]);
 [$status] = http("GET", "/e2e/user/" . REGISTRATOR . "/contact", $tokens["e2e"][MEMBER]);
 check("hidden member -> 404", $status, 404);
 [$status] = http("GET", "/e2e/user/" . OVECKA . "/contact");

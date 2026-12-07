@@ -1775,6 +1775,7 @@ components:
         sort_name: { type: string }
         si_chip: { type: integer, nullable: true }
         reg: { type: string, nullable: true }
+        phone: { type: string, nullable: true, description: Mobile phone (tel_mobil). }
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 
