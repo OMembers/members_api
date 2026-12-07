@@ -63,7 +63,7 @@ check("big manager without finance -> 403", status($detail(9301, BIG)), 403);
 check("finance reads any detail", status($detail(9302, FIN)), 200);
 check("unknown payment -> 404", status($detail(9349, MEMBER)), 404);
 [$status, $json, $raw] = $detail(9349, FIN);
-known_bug("unknown payment for finance -> 404", $status, 404, "require_payment_access() skips the lookup for finance, detail() then calls response()->json(null) -> 500");
+check("unknown payment for finance -> 404", $status, 404);
 
 section("finances: claims");
 $claim = fn(int $fin, int $as, array $body) => http("POST", "/e2e/finances/$fin/claim/message", $t[$as], $body);

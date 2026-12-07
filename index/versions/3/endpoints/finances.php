@@ -40,10 +40,6 @@ class Finances implements Endpoint {
 
     // payment owner, the member paying for the owner (chief_pay) or finance
     private static function require_payment_access($fin_id) {
-        if (Session::all(Session::$MASK_FIN)) {
-            return;
-        }
-
         $payment = Database::fetch_assoc(
             "SELECT fin.id_users_user AS user_id, user.chief_pay
             FROM `" . Tables::$TBL_FINANCE . "` AS fin
@@ -54,6 +50,10 @@ class Finances implements Endpoint {
 
         if ($payment === null) {
             throw new ApiException("Transaction not found.", 404);
+        }
+
+        if (Session::all(Session::$MASK_FIN)) {
+            return;
         }
 
         $is_own = (int)$payment["user_id"] === (int)Session::$user_id
