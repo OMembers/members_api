@@ -49,8 +49,7 @@ services:
 
   db:
     image: mariadb:10.11
-    # non-strict sql_mode like typical shared hosting: system/login inserts into `tokens`
-    # without `app_last_opened` (NOT NULL, no default), which strict mode rejects
+    # non-strict sql_mode like typical shared hosting; README shows how to run against strict mode
     command: ["--default-time-zone=SYSTEM", "--sql-mode=NO_ENGINE_SUBSTITUTION"]
     environment:
       TZ: Europe/Prague # like the members autotest database
@@ -59,6 +58,7 @@ services:
     volumes:
       - ${MEMBERS_DIR:-../members}/docker/db_init/d235220_members_latest.sql:/docker-entrypoint-initdb.d/10-members.sql:ro
       - ./docker/e2e/db/20-legacy-club.sql:/docker-entrypoint-initdb.d/20-legacy-club.sql:ro
+      - ./docker/e2e/db/30-schema-updates.sql:/docker-entrypoint-initdb.d/30-schema-updates.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "mariadb -uroot -pe2e-root -e 'SELECT 1 FROM members_test.lgc_zavod LIMIT 1' >/dev/null 2>&1"]
       interval: 2s
