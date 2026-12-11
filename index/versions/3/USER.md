@@ -91,6 +91,7 @@ Upraví profil používateľa. Rozlišuje dve úrovne práv:
 Vráti nastavenia notifikácií prihláseného používateľa (`TBL_MAILINFO`). Ak záznam neexistuje, použijú sa defaultné hodnoty (`__default_notify_values()`).
 
 - Používa lokálnu pomocnú funkciu `_parse_flags($value, $scheme)`, ktorá bitovú masku rozbalí na pole `{name, id, value}` pre každú položku číselníka (rovnaký princíp ako `rankings` v `RaceUtils::get_race_info`).
+- `race_event_types` (`{name, id, value}` pre každý typ udalosti z `Enums::$g_racetype0`: závod, tréning, sústredenie, ...; bity z `Utils::racetype0_flags()`) sa vracia len ak má `TBL_MAILINFO` stĺpec `typ0` (`Utils::mailinfo_has_column("typ0")`); v starších kluboch kľúč chýba.
 - Časti týkajúce sa financií (`send_finances`, `send_finances_data`, `financial_limit`) sú `null`, ak je `Config::$g_enable_finances` vypnuté.
 - `send_member_minus` je viditeľné len ak sú financie zapnuté **a** má používateľ `policy_fin`.
 - `send_internal_entry_expired` je viditeľné len s `policy_regs`.
@@ -102,6 +103,7 @@ Upraví nastavenia notifikácií prihláseného používateľa.
 - Polia viazané na financie majú `permission` = žiadne obmedzenie, ak sú financie zapnuté v `Config`, inak vyžadujú `MASK_SADM` (t.j. ak je funkcia financií globálne vypnutá, tieto polia môže meniť už len malý admin).
 - `send_member_minus` vyžaduje `MASK_FIN` (financie zapnuté) alebo `MASK_SADM` (vypnuté).
 - `send_internal_entry_expired` vyžaduje `MASK_REGS`.
+- `race_event_types` (alias `typ0`, bitová maska) sa prijíma len ak existuje stĺpec `typ0`, inak sa ignoruje. Ak nie je poslané, hodnota v DB sa nemení.
 - `days_before` sa orezáva na rozsah `Config::$g_mailinfo_minimal_daysbefore`–`maximal_daysbefore`.
 - Ak je `email` explicitne poslaný ako `null`, nastaví sa späť na defaultný email a v bitovej maske `notify_type` sa vypne bit pre "email" (`&= ~1`).
 - Ak sa `send_races`/`send_changes`/`send_finances` vypnú (`false`), súvisiace pod-nastavenia sa resetujú na defaultné hodnoty.
@@ -109,7 +111,7 @@ Upraví nastavenia notifikácií prihláseného používateľa.
 
 ### `__default_notify_values()` (privátna)
 
-Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3 dni vopred, všetko vypnuté, `notify_type = 1`).
+Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3 dni vopred, všetky športy (`type = 31`) a všetky typy udalostí (`typ0`, ak stĺpec existuje) zapnuté, ostatné vypnuté, `notify_type = 1`).
 
 ### `list()`
 

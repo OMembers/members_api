@@ -61,6 +61,37 @@ check("only the race 3 calendar days ahead", array_values($ids), [9201]);
 $push = array_values(array_filter($races->export_notify(), fn($c) => str_contains($c->content["message"]["notification"]["title"], "E2E cron 9201")));
 check("one race push", count($push), 1);
 
+echo "\nevent type filter (typ0)\n";
+// race 9201 is a normal race (typ0 Z), 9204 a training (typ0 T), 9205 has an empty typ0
+$typ0_ok = (bool)Database::fetch_assoc_all("SHOW COLUMNS FROM `" . Tables::$TBL_RACE . "` LIKE 'typ0'");
+check("race table has typ0 column", $typ0_ok, true);
+Database::query("DELETE FROM `" . Tables::$TBL_RACE . "` WHERE id BETWEEN 9204 AND 9206");
+foreach ([9204 => "T", 9205 => "", 9206 => "Z"] as $id => $typ0) {
+    Database::query("INSERT INTO `" . Tables::$TBL_RACE . "` (id, nazev, typ, typ0, kategorie, poznamka, vedouci, poslano, oddil, modify_flag, prihlasky, prihlasky1, datum)
+        VALUES (?, ?, 'ob', ?, 'H21', '', 0, 0, 'E2E', ?, 1, ?, ?)", $id, "E2E cron $id", $typ0, $id === 9206 ? 2 : 0, $at("today +3 days 23:59:59"), $at("today +10 days"));
+}
+ContentRacesBlock::$data = null; // reload with the new rows
+$tf = function (array $override) use ($subscriber) {
+    $races = new ContentRacesBlock(array_merge($subscriber, $override));
+    return array_values(array_filter(array_map(fn($r) => (int)$r["id"], $races->select_reminder_registration), fn($id) => $id >= 9201 && $id <= 9206));
+};
+$ch = function (array $override) use ($subscriber) {
+    $races = new ContentRacesBlock(array_merge($subscriber, ["active_tf" => 0, "active_ch" => 1, "ch_data" => 0xFF], $override));
+    return array_values(array_filter(array_map(fn($r) => (int)$r["id"], $races->select_changes), fn($id) => $id >= 9201 && $id <= 9206));
+};
+check("typ0 mask keeps training, drops race", $tf(["typ0" => 2]), [9204]);
+check("empty typ0 counts as race", $tf(["typ0" => 1]), [9201, 9205, 9206]);
+check("typ0 = all keeps everything", $tf(["typ0" => 63]), [9201, 9204, 9205, 9206]);
+check("typ0 = 0 keeps nothing", $tf(["typ0" => 0]), []);
+check("subscriber row without typ0 column is not filtered", $tf([]), [9201, 9204, 9205, 9206]);
+check("added race filtered by typ0", $ch(["typ0" => 1]), [9206]);
+check("added race dropped by typ0 mask for trainings", $ch(["typ0" => 2]), []);
+check("changes: row without typ0 not filtered", $ch([]), [9206]);
+check("matchRaceType0 null mask", ContentRacesBlock::matchRaceType0("T", null), true);
+check("matchRaceType0 unknown value is race", ContentRacesBlock::matchRaceType0("X", 1), true);
+check("matchRaceType0 null race typ0 is race", ContentRacesBlock::matchRaceType0(null, 2), false);
+Database::query("DELETE FROM `" . Tables::$TBL_RACE . "` WHERE id BETWEEN 9204 AND 9206");
+
 echo "\nnews push\n";
 $news = new ContentNewsBlock($subscriber);
 $texts = [];

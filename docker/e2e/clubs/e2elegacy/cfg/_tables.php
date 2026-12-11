@@ -9,7 +9,7 @@ define("TBL_USER", "tst_users");
 define("TBL_ACCOUNT", "tst_accounts");
 define("TBL_USXUS", "tst_usxus");
 define("TBL_MODLOG", "tst_modify_log");
-define("TBL_MAILINFO", "tst_xmailinfo");
+define("TBL_MAILINFO", "lgc_xmailinfo");
 define("TBL_FINANCE", "tst_finance");
 define("TBL_CLAIM", "tst_claim");
 define("TBL_TOKENS", "tokens");

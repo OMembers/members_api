@@ -8,8 +8,10 @@ require_once __DIR__ . "/../boilerplate/database.php";
 require_once __DIR__ . "/../boilerplate/endpoint.php";
 require_once __DIR__ . "/../boilerplate/config.php";
 require_once __DIR__ . "/../boilerplate/middlewares.php";
+require_once __DIR__ . "/../boilerplate/push_defaults.php";
 
 use Core\ApiException;
+use Core\Logging;
 use Manifest;
 
 class System implements Endpoint {
@@ -92,6 +94,7 @@ class System implements Endpoint {
         }
 
         $token = Input::key("token");
+        $apply_defaults = Input::key("apply_defaults", required: false, default: 0, filter: Input::$FILTER_BOOL) === 1;
 
         Database::query("
             INSERT INTO " . Tables::$TBL_TOKENS . " (
@@ -107,6 +110,18 @@ class System implements Endpoint {
                 `fcm_token` = VALUES(`fcm_token`),
                 `fcm_token_timestamp` = VALUES(`fcm_token_timestamp`)
         ", Session::$device, Session::$user_id, $token, time(), time());
+
+        // the token is already saved, a failure here must not fail the request
+        $applied = false;
+        if ($apply_defaults) {
+            try {
+                $applied = PushDefaults::apply(Session::$user_id);
+            } catch (\Throwable $e) {
+                Logging::error("Push defaults for user " . Session::$user_id . " failed: " . $e->getMessage());
+            }
+        }
+
+        response()->json(["defaults_applied" => $applied]);
     }
 
     public static function fcm_token_delete() {

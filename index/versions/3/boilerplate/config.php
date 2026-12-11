@@ -59,6 +59,8 @@ class Config {
     public static $g_race_accommodation_default;
     // public static $g_external_is_connector; // disabled as it is not used in api and not all clubs uses it
     public static $g_custom_entry_list_text;
+    // optional, see Clubs::$optional (members with push defaults)
+    public static $g_push_defaults_enabled;
 }
 
 class Enums {
@@ -87,6 +89,8 @@ class Enums {
     public static $g_racetype0;
     public static $g_racetype0_idx;
     public static $g_racetype0_cnt;
+    // optional, see Clubs::$optional; Utils::DEFAULT_RACETYPE0_FLAG is used when missing
+    public static $g_racetype0_flag;
 
     // Volby pro sdilenou dopravu
     public static $g_sedadel_cnt;

@@ -9,6 +9,7 @@ require_once __DIR__ . "/../boilerplate/session.php";
 require_once __DIR__ . "/../boilerplate/database.php";
 require_once __DIR__ . "/../boilerplate/endpoint.php";
 require_once __DIR__ . "/../boilerplate/config.php";
+require_once __DIR__ . "/../boilerplate/utils.php";
 
 use Core\ApiException;
 
@@ -235,7 +236,16 @@ class User implements Endpoint {
 
         $finances_enabled = Config::$g_enable_finances;
 
-        response()->json([
+        $event_types = [];
+        if (Utils::mailinfo_has_column("typ0")) {
+            $mask = (int)($result["typ0"] ?? Utils::racetype0_mask());
+            foreach (Enums::$g_racetype0 as $letter => $name) {
+                $bit = Utils::racetype0_flags()[$letter] ?? 0;
+                $event_types[] = ["name" => $name, "id" => $bit, "value" => (bool)($bit & $mask)];
+            }
+        }
+
+        $output = [
             "notify_type" => _parse_flags($result["notify_type"], Enums::$g_notify_type_flag),
             "email" => $result["email"],
 
@@ -265,7 +275,14 @@ class User implements Endpoint {
 
             // REGISTRATOR ONLY
             "send_internal_entry_expired" => Session::$policy_regs ? (bool)$result["active_rg"] : null,
-        ]);
+        ];
+
+        // club without the typ0 column in mailinfo (older members): no event types
+        if (Utils::mailinfo_has_column("typ0")) {
+            $output["race_event_types"] = $event_types;
+        }
+
+        response()->json($output);
     }
 
     public static function notify_update() {
@@ -280,6 +297,9 @@ class User implements Endpoint {
         $input->add("days_before", "daysbefore", filter: Input::$FILTER_UINT);
         $input->add("race_types", "type", filter: Input::$FILTER_UINT);
         $input->add("rankings", "sub_type", filter: Input::$FILTER_UINT);
+        if (Utils::mailinfo_has_column("typ0")) {
+            $input->add("race_event_types", "typ0", filter: Input::$FILTER_UINT);
+        }
         // notify when race is changed
         $input->add("send_changes", "active_ch", filter: Input::$FILTER_BOOL);
         $input->add("send_changes_data", "ch_data", filter: Input::$FILTER_UINT);
@@ -312,6 +332,10 @@ class User implements Endpoint {
             if ($input["daysbefore"] > Config::$g_mailinfo_maximal_daysbefore) {
                 $input["daysbefore"] = Config::$g_mailinfo_maximal_daysbefore;
             }
+        }
+
+        if (isset($input["typ0"])) {
+            $input["typ0"] &= Utils::racetype0_mask();
         }
 
         // use array_key_exists as email is nullable
@@ -353,13 +377,13 @@ class User implements Endpoint {
         ]);
     }
 
-    private static function __default_notify_values() {
-        $output = Database::fetch_assoc("SELECT `email` FROM " . Tables::$TBL_USER . " WHERE `id` = ? LIMIT 1", Session::$user_id);
+    public static function __default_notify_values(?int $user_id = null) {
+        $output = Database::fetch_assoc("SELECT `email` FROM " . Tables::$TBL_USER . " WHERE `id` = ? LIMIT 1", $user_id ?? Session::$user_id);
 
         return [
             "email" => $output["email"] ?? "",
             "daysbefore" => 3,
-            "type" => 0,
+            "type" => 31, // all sports
             "sub_type" => 0,
             "active_tf" => 0,
             "active_ch" => 0,
@@ -371,7 +395,7 @@ class User implements Endpoint {
             "fin_limit" => 0,
             "active_news" => 0,
             "notify_type" => 1,
-        ];
+        ] + (Utils::mailinfo_has_column("typ0") ? ["typ0" => Utils::racetype0_mask()] : []);
     }
 
     public static function list() {
