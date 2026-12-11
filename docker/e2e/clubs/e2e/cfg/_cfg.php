@@ -32,7 +32,6 @@ $g_mail_smtp_port = 25;
 $g_mail_smtp_auth = false;
 $g_mail_smtp_secure = "";
 $g_mail_in_public_directory = true;
-$g_app_member_contacts = true; // e2elegacy leaves it unset (disabled)
 
 $g_enable_race_boss = true;
 $g_club_logo = ["FileN" => "logo.png", "SizeH" => 60, "SizeW" => 156];
