@@ -15,6 +15,7 @@ Trieda definuje REST endpointy pre správu používateľských profilov, správu
 | GET    | `/user/{user_id}/races`    | `user_races`                          | áno  |
 | GET    | `/user/{user_id}/devices`  | `user_devices`                        | áno  |
 | POST   | `/user/{user_id}/notify`   | `user_send_notify`                    | áno  |
+| GET    | `/user/{user_id}/contact`  | `contact`                             | áno  |
 | GET    | `/user/{user_id}/profile`  | `user_profile`                        | áno  |
 | POST   | `/user/{user_id}/profile`  | `user_profile_update`                 | áno  |
 | GET    | `/user/{user_id}/policies` | `user_policies` _(@unimplemented)_    | áno  |
@@ -43,6 +44,14 @@ Vráti základné údaje o používateľovi: `user_id`, `name`, `surname`, `sort
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola oprávnení. Ktokoľvek prihlásený vidí základné údaje kohokoľvek.
 - `404`, ak používateľ neexistuje.
+
+### `contact($user_id)`
+
+Adresár klubu: vráti kontaktné údaje viditeľného člena — `user_id`, `name`, `surname`, `sort_name`, `email`, `address`, `city`, `postal_code`, `phone`, `phone_home`, `phone_work`. Rovnaké údaje web zobrazuje každému prihlásenému v `view_address.php`; bez dátumu narodenia a rodného čísla.
+
+- **Prístup:** iba `AuthRequired`.
+- **Voliteľné pre klub:** funguje len ak má klub v `_cfg.php` `$g_app_member_contacts = true;`. Inak `404` (predvolene vypnuté).
+- `404`, ak používateľ neexistuje alebo je skrytý (`hidden`).
 
 ### `my_policies()`
 
@@ -113,7 +122,7 @@ Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3
 
 ### `list()`
 
-Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska.
+Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska. Mobil (`phone`) obsahuje len ak má klub zapnuté `$g_app_member_contacts`.
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola. Kompletný adresár používateľov je dostupný komukoľvek prihlásenému.
 
@@ -226,6 +235,28 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "chief_pay": 12
   }
 ]
+```
+
+---
+
+### `GET /user/{user_id}/contact`
+
+**Output:**
+
+```json
+{
+  "user_id": 12,
+  "name": "Ján",
+  "surname": "Novák",
+  "sort_name": "Novák Ján",
+  "email": "jan@example.com",
+  "address": "Hlavná 1",
+  "city": "Pezinok",
+  "postal_code": "90201",
+  "phone": "+421900000000",
+  "phone_home": "",
+  "phone_work": ""
+}
 ```
 
 ---
@@ -497,6 +528,7 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "sort_name": "Novák Ján",
     "si_chip": 123456,
     "reg": "SVK12345",
+    "phone": "+421900000000",
     "chief_id": null,
     "chief_pay": null
   }

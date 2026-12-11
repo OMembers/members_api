@@ -24,6 +24,7 @@ class Clubs {
     public static $optional = [
         "TBL_RACE_CARS",
         "TBL_RACE_CAR_PEOPLE",
+        "g_app_member_contacts",
     ];
 
     // clubs must not end with slash
