@@ -247,26 +247,6 @@ paths:
         "404":
           $ref: "#/components/responses/NotFound"
 
-  /{club}/user/{user_id}/contact:
-    get:
-      tags: [User]
-      operationId: getClubUserUserIdContact
-      summary: Contact details of a member (club directory).
-      description: Any authenticated user may view contact details of any visible member, as the web directory shows them. Only for clubs with `$g_app_member_contacts = true` in _cfg.php (off by default), otherwise 404. Hidden members return 404.
-      parameters:
-        - $ref: "#/components/parameters/Club"
-        - $ref: "#/components/parameters/UserId"
-      responses:
-        "200":
-          description: User contact details.
-          content:
-            application/json:
-              schema: { $ref: "#/components/schemas/UserContact" }
-        "401":
-          $ref: "#/components/responses/Unauthorized"
-        "404":
-          $ref: "#/components/responses/NotFound"
-
   /{club}/user/{user_id}/managing:
     get:
       tags: [User]
@@ -1740,21 +1720,6 @@ components:
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 
-    UserContact:
-      type: object
-      properties:
-        user_id: { type: integer }
-        name: { type: string }
-        surname: { type: string }
-        sort_name: { type: string }
-        email: { type: string, nullable: true }
-        address: { type: string, nullable: true }
-        city: { type: string, nullable: true }
-        postal_code: { type: string, nullable: true }
-        phone: { type: string, nullable: true }
-        phone_home: { type: string, nullable: true }
-        phone_work: { type: string, nullable: true }
-
     UserManaging:
       type: object
       properties:
@@ -1775,7 +1740,6 @@ components:
         sort_name: { type: string }
         si_chip: { type: integer, nullable: true }
         reg: { type: string, nullable: true }
-        phone: { type: string, nullable: true, description: "Mobile phone (tel_mobil). Present only when the club enables $g_app_member_contacts." }
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 
