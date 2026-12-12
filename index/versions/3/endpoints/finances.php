@@ -69,7 +69,7 @@ class Finances implements Endpoint {
     }
 
     public static function user_overview($user_id) {
-        if ($user_id !== Session::$user_id && !Session::all(Session::$MASK_FIN)) {
+        if ((int)$user_id !== Session::$user_id && !Session::all(Session::$MASK_FIN)) {
             throw new ApiException("You must be either the user or have finance permissions.", 403);
         }
 
