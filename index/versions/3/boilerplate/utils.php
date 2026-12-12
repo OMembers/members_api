@@ -81,7 +81,7 @@ class SessionUtils {
     public static function require_managing_this_user($user_id) {
         // raises error if current user is is not managing user
 
-        if (Session::$user_id == $user_id) { // use == operator to accept str == int
+        if (Session::$user_id === (int)$user_id) {
             // the chief has obviously access to itself
             return true;
         }

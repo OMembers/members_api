@@ -322,7 +322,7 @@ class Cars implements Endpoint {
             return false;
         }
 
-        return $car["driver_user_id"] === Session::$user_id || $car["created_by"] === Session::$user_id;
+        return (int)$car["driver_user_id"] === Session::$user_id || (int)$car["created_by"] === Session::$user_id;
     }
 
     private static function can_remove_person($car, $person, $is_open, $is_admin) {
@@ -334,7 +334,7 @@ class Cars implements Endpoint {
             return false;
         }
 
-        if (Session::$policy_mng_small && $person["user_id"] !== null && $person["chief_id"] === Session::$user_id) {
+        if (Session::$policy_mng_small && $person["user_id"] !== null && (int)$person["chief_id"] === Session::$user_id) {
             return true;
         }
 

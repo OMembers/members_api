@@ -484,7 +484,7 @@ class User implements Endpoint {
     }
 
     public static function user_devices($user_id) {
-        if (Session::$user_id != $user_id && !Session::$policy_mng_big) {
+        if (Session::$user_id !== (int)$user_id && !Session::$policy_mng_big) {
             throw new ApiException("You must be at least big manager or the user to use this endpoint.", 403);
         }
 
@@ -508,7 +508,7 @@ class User implements Endpoint {
         if (!Session::$policy_mng_big) {
             $result = Database::fetch_assoc("SELECT user_id FROM `" . Tables::$TBL_TOKENS . "` WHERE device = ?", $device);
 
-            if ($result === null || Session::$user_id != $result["user_id"]) {
+            if ($result === null || Session::$user_id !== (int)$result["user_id"]) {
                 throw new ApiException("You must be at least big manager or the user to use this endpoint.", 403);
             }
         }
@@ -532,7 +532,7 @@ class User implements Endpoint {
         if (!Session::$policy_mng_big) {
             $result = Database::fetch_assoc("SELECT user_id FROM `" . Tables::$TBL_TOKENS . "` WHERE device = ?", $device);
 
-            if ($result === null || Session::$user_id != $result["user_id"]) {
+            if ($result === null || Session::$user_id !== (int)$result["user_id"]) {
                 throw new ApiException("You must be at least big manager or the user to use this endpoint.", 403);
             }
         }

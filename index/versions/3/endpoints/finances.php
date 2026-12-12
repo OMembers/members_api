@@ -56,8 +56,8 @@ class Finances implements Endpoint {
             return;
         }
 
-        $is_own = (int)$payment["user_id"] === (int)Session::$user_id
-            || ($payment["chief_pay"] !== null && (int)$payment["chief_pay"] === (int)Session::$user_id);
+        $is_own = (int)$payment["user_id"] === Session::$user_id
+            || ($payment["chief_pay"] !== null && (int)$payment["chief_pay"] === Session::$user_id);
 
         if (!$is_own) {
             throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
@@ -202,7 +202,7 @@ class Finances implements Endpoint {
 
         $result = Database::fetch_assoc("SELECT id, user_id FROM `" . Tables::$TBL_CLAIM . "` WHERE payment_id = ? ORDER BY date DESC LIMIT 1", $fin_id);
 
-        if ($result !== null && $result["user_id"] === Session::$user_id) {
+        if ($result !== null && (int)$result["user_id"] === Session::$user_id) {
             Database::query("UPDATE `" . Tables::$TBL_CLAIM . "` SET text = ? WHERE id = ?", $message, $result["id"]);
         } else {
             Database::query("INSERT INTO `" . Tables::$TBL_CLAIM . "` (user_id, payment_id, text) VALUES (?, ?, ?)", Session::$user_id, $fin_id, $message);
