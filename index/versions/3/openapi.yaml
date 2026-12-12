@@ -166,9 +166,24 @@ paths:
               required: [token]
               properties:
                 token: { type: string }
+                apply_defaults:
+                  type: boolean
+                  default: false
+                  description: >
+                    Set by the app when the user turns push on. If the club enabled push defaults
+                    and the user has not got them yet, push notifications (race reminders, changes,
+                    news) are switched on once per user. The app then reloads /user/notify.
       responses:
         "200":
-          description: Updated, no body.
+          description: Updated.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  defaults_applied:
+                    type: boolean
+                    description: Whether the default push notification settings were applied by this call.
         "401":
           $ref: "#/components/responses/Unauthorized"
     delete:
@@ -242,6 +257,26 @@ paths:
           content:
             application/json:
               schema: { $ref: "#/components/schemas/UserBasic" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /{club}/user/{user_id}/contact:
+    get:
+      tags: [User]
+      operationId: getClubUserUserIdContact
+      summary: Contact details of a member (club directory).
+      description: Any authenticated user may view contact details of any visible member, as the web directory shows them. Only for clubs with `$g_app_member_contacts = true` in _cfg.php (off by default), otherwise 404. Hidden members return 404.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+        - $ref: "#/components/parameters/UserId"
+      responses:
+        "200":
+          description: User contact details.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/UserContact" }
         "401":
           $ref: "#/components/responses/Unauthorized"
         "404":
@@ -603,7 +638,7 @@ paths:
       summary: Update notification settings of the logged-in user.
       description: >
         All fields optional. Bitmask fields (`notify_type`, `race_types`,
-        `rankings`, `send_changes_data`, `send_finances_data`) are sent as
+        `rankings`, `race_event_types`, `send_changes_data`, `send_finances_data`) are sent as
         integers (OR'd id values), even though `GET` returns them unpacked.
       parameters:
         - $ref: "#/components/parameters/Club"
@@ -1720,6 +1755,21 @@ components:
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 
+    UserContact:
+      type: object
+      properties:
+        user_id: { type: integer }
+        name: { type: string }
+        surname: { type: string }
+        sort_name: { type: string }
+        email: { type: string, nullable: true }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        postal_code: { type: string, nullable: true }
+        phone: { type: string, nullable: true }
+        phone_home: { type: string, nullable: true }
+        phone_work: { type: string, nullable: true }
+
     UserManaging:
       type: object
       properties:
@@ -1740,6 +1790,7 @@ components:
         sort_name: { type: string }
         si_chip: { type: integer, nullable: true }
         reg: { type: string, nullable: true }
+        phone: { type: string, nullable: true, description: "Mobile phone (tel_mobil). Present only when the club enables $g_app_member_contacts." }
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
 
@@ -1854,6 +1905,13 @@ components:
         rankings:
           type: array
           items: { $ref: "#/components/schemas/FlagOption" }
+        race_event_types:
+          type: array
+          description: >
+            Event types (race, training, camp, ...) for the push reminders.
+            Absent in clubs whose members version has no `typ0` column in mailinfo.
+            All on by default.
+          items: { $ref: "#/components/schemas/FlagOption" }
         send_changes: { type: boolean }
         send_changes_data:
           type: array
@@ -1888,6 +1946,9 @@ components:
         days_before: { type: integer }
         race_types: { type: integer }
         rankings: { type: integer }
+        race_event_types:
+          type: integer
+          description: Bitmask of event types (`race_event_types[].id`). Ignored in clubs without the `typ0` column.
         send_changes: { type: boolean }
         send_changes_data: { type: integer }
         send_finances: { type: boolean }

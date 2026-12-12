@@ -15,6 +15,7 @@ Trieda definuje REST endpointy pre správu používateľských profilov, správu
 | GET    | `/user/{user_id}/races`    | `user_races`                          | áno  |
 | GET    | `/user/{user_id}/devices`  | `user_devices`                        | áno  |
 | POST   | `/user/{user_id}/notify`   | `user_send_notify`                    | áno  |
+| GET    | `/user/{user_id}/contact`  | `contact`                             | áno  |
 | GET    | `/user/{user_id}/profile`  | `user_profile`                        | áno  |
 | POST   | `/user/{user_id}/profile`  | `user_profile_update`                 | áno  |
 | GET    | `/user/{user_id}/policies` | `user_policies` _(@unimplemented)_    | áno  |
@@ -43,6 +44,14 @@ Vráti základné údaje o používateľovi: `user_id`, `name`, `surname`, `sort
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola oprávnení. Ktokoľvek prihlásený vidí základné údaje kohokoľvek.
 - `404`, ak používateľ neexistuje.
+
+### `contact($user_id)`
+
+Adresár klubu: vráti kontaktné údaje viditeľného člena — `user_id`, `name`, `surname`, `sort_name`, `email`, `address`, `city`, `postal_code`, `phone`, `phone_home`, `phone_work`. Rovnaké údaje web zobrazuje každému prihlásenému v `view_address.php`; bez dátumu narodenia a rodného čísla.
+
+- **Prístup:** iba `AuthRequired`.
+- **Voliteľné pre klub:** funguje len ak má klub v `_cfg.php` `$g_app_member_contacts = true;`. Inak `404` (predvolene vypnuté).
+- `404`, ak používateľ neexistuje alebo je skrytý (`hidden`).
 
 ### `my_policies()`
 
@@ -91,6 +100,7 @@ Upraví profil používateľa. Rozlišuje dve úrovne práv:
 Vráti nastavenia notifikácií prihláseného používateľa (`TBL_MAILINFO`). Ak záznam neexistuje, použijú sa defaultné hodnoty (`__default_notify_values()`).
 
 - Používa lokálnu pomocnú funkciu `_parse_flags($value, $scheme)`, ktorá bitovú masku rozbalí na pole `{name, id, value}` pre každú položku číselníka (rovnaký princíp ako `rankings` v `RaceUtils::get_race_info`).
+- `race_event_types` (`{name, id, value}` pre každý typ udalosti z `Enums::$g_racetype0`: závod, tréning, sústredenie, ...; bity z `Utils::racetype0_flags()`) sa vracia len ak má `TBL_MAILINFO` stĺpec `typ0` (`Utils::mailinfo_has_column("typ0")`); v starších kluboch kľúč chýba.
 - Časti týkajúce sa financií (`send_finances`, `send_finances_data`, `financial_limit`) sú `null`, ak je `Config::$g_enable_finances` vypnuté.
 - `send_member_minus` je viditeľné len ak sú financie zapnuté **a** má používateľ `policy_fin`.
 - `send_internal_entry_expired` je viditeľné len s `policy_regs`.
@@ -102,6 +112,7 @@ Upraví nastavenia notifikácií prihláseného používateľa.
 - Polia viazané na financie majú `permission` = žiadne obmedzenie, ak sú financie zapnuté v `Config`, inak vyžadujú `MASK_SADM` (t.j. ak je funkcia financií globálne vypnutá, tieto polia môže meniť už len malý admin).
 - `send_member_minus` vyžaduje `MASK_FIN` (financie zapnuté) alebo `MASK_SADM` (vypnuté).
 - `send_internal_entry_expired` vyžaduje `MASK_REGS`.
+- `race_event_types` (alias `typ0`, bitová maska) sa prijíma len ak existuje stĺpec `typ0`, inak sa ignoruje. Ak nie je poslané, hodnota v DB sa nemení.
 - `days_before` sa orezáva na rozsah `Config::$g_mailinfo_minimal_daysbefore`–`maximal_daysbefore`.
 - Ak je `email` explicitne poslaný ako `null`, nastaví sa späť na defaultný email a v bitovej maske `notify_type` sa vypne bit pre "email" (`&= ~1`).
 - Ak sa `send_races`/`send_changes`/`send_finances` vypnú (`false`), súvisiace pod-nastavenia sa resetujú na defaultné hodnoty.
@@ -109,11 +120,11 @@ Upraví nastavenia notifikácií prihláseného používateľa.
 
 ### `__default_notify_values()` (privátna)
 
-Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3 dni vopred, všetko vypnuté, `notify_type = 1`).
+Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3 dni vopred, všetky športy (`type = 31`) a všetky typy udalostí (`typ0`, ak stĺpec existuje) zapnuté, ostatné vypnuté, `notify_type = 1`).
 
 ### `list()`
 
-Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska.
+Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska. Mobil (`phone`) obsahuje len ak má klub zapnuté `$g_app_member_contacts`.
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola. Kompletný adresár používateľov je dostupný komukoľvek prihlásenému.
 
@@ -226,6 +237,28 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "chief_pay": 12
   }
 ]
+```
+
+---
+
+### `GET /user/{user_id}/contact`
+
+**Output:**
+
+```json
+{
+  "user_id": 12,
+  "name": "Ján",
+  "surname": "Novák",
+  "sort_name": "Novák Ján",
+  "email": "jan@example.com",
+  "address": "Hlavná 1",
+  "city": "Pezinok",
+  "postal_code": "90201",
+  "phone": "+421900000000",
+  "phone_home": "",
+  "phone_work": ""
+}
 ```
 
 ---
@@ -497,6 +530,7 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "sort_name": "Novák Ján",
     "si_chip": 123456,
     "reg": "SVK12345",
+    "phone": "+421900000000",
     "chief_id": null,
     "chief_pay": null
   }
