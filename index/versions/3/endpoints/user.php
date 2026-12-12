@@ -158,6 +158,10 @@ class User implements Endpoint {
 
         $output = Database::fetch_assoc("SELECT * FROM `" . Tables::$TBL_USER . "` WHERE `id` = ?", $user_id);
 
+        if ($output === null) {
+            throw new ApiException("User not found.", 404);
+        }
+
         response()->json([
             "user_id"       => $output["id"],
             "name"          => $output["jmeno"],
