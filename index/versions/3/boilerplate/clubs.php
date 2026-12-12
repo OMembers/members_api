@@ -26,6 +26,7 @@ class Clubs {
         "TBL_RACE_CAR_PEOPLE",
         "g_push_defaults_enabled",
         "g_racetype0_flag",
+        "g_app_member_contacts",
     ];
 
     // clubs must not end with slash

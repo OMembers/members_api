@@ -61,6 +61,8 @@ class Config {
     public static $g_custom_entry_list_text;
     // optional, see Clubs::$optional (members with push defaults)
     public static $g_push_defaults_enabled;
+    // optional, see Clubs::$optional; true = app shows member contacts (directory) to every logged-in member
+    public static $g_app_member_contacts;
 }
 
 class Enums {
