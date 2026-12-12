@@ -23,6 +23,9 @@ class Session {
     public static string $device;
 
     /**
+     * Check the current user's permissions with Session::$policy_*.
+     * Use bitmasks when defining permissions in the Input class.
+     * 
      * $policy = 0b000000
      *             │││││└─ $policy_news (1 bit)
      *             ││││└── $policy_regs (1 bit)
@@ -57,17 +60,6 @@ class Session {
         }
 
         return static::$jwt;
-    }
-
-    public static function all($bitmask) {
-        // returns true when current user policy bitmask has enough rights described in bitmask
-        // Session::policy = static::$MASK_ADM
-        // Session::policy_acceptable(static::$MASK_NEWS | static::$MASK_FIN) // true
-        return (static::$policy & $bitmask) === $bitmask;
-    }
-
-    public static function any($bitmask) {
-        return static::$policy & $bitmask;
     }
 
     public static function login_from_token($array) {

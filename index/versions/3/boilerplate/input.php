@@ -134,7 +134,7 @@ class Input {
             return;
         }
 
-        if ($permission !== null && !Session::all($permission)) {
+        if ($permission !== null && (Session::$policy & $permission) !== $permission) {
             if ($required) {
                 throw new ApiException("User has not permission to change '$key'.", 403, "User has no permission to change '$key' under '$permission' mask.");
             }

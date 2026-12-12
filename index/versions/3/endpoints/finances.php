@@ -52,7 +52,7 @@ class Finances implements Endpoint {
             throw new ApiException("Transaction not found.", 404);
         }
 
-        if (Session::all(Session::$MASK_FIN)) {
+        if (Session::$policy_fin) {
             return;
         }
 
@@ -69,7 +69,7 @@ class Finances implements Endpoint {
     }
 
     public static function user_overview($user_id) {
-        if ((int)$user_id !== Session::$user_id && !Session::all(Session::$MASK_FIN)) {
+        if ((int)$user_id !== Session::$user_id && !Session::$policy_fin) {
             throw new ApiException("You must be either the user or have finance permissions.", 403);
         }
 
@@ -218,7 +218,7 @@ class Finances implements Endpoint {
     }
 
     public static function payment_update($fin_id) {
-        if (!Session::all(Session::$MASK_FIN)) {
+        if (!Session::$policy_fin) {
             throw new ApiException("You must have big manager and finance permissions to proceed.", 403);
         }
 
@@ -246,7 +246,7 @@ class Finances implements Endpoint {
     }
 
     public static function payment_delete($fin_id) {
-        if (!Session::all(Session::$MASK_MNG_BIG | Session::$MASK_FIN)) {
+        if (!Session::$policy_mng_big || !Session::$policy_fin) {
             throw new ApiException("You must have big manager and finance permissions to proceed.", 403);
         }
 
@@ -255,7 +255,7 @@ class Finances implements Endpoint {
     }
 
     public static function payments_import() {
-        if (!Session::all(Session::$MASK_MNG_BIG | Session::$MASK_FIN)) {
+        if (!Session::$policy_mng_big || !Session::$policy_fin) {
             throw new ApiException("You must have big manager and finance permissions to proceed.", 403);
         }
 

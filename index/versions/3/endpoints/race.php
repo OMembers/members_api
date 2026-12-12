@@ -277,7 +277,7 @@ class Race implements Endpoint {
     }
 
     public static function payments($race_id) {
-        if (!Session::all(Session::$MASK_MNG_BIG | Session::$MASK_FIN)) {
+        if (!Session::$policy_mng_big || !Session::$policy_fin) {
             throw new ApiException("You must have big manager and finance permissions to proceed.", 403);
             return;
         }
