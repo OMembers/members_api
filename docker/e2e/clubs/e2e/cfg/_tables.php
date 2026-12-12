@@ -15,3 +15,5 @@ define("TBL_CLAIM", "tst_claim");
 define("TBL_TOKENS", "tokens");
 define("TBL_FINANCE_TYPES", "tst_finance_types");
 define("TBL_CATEGORIES_PREDEF", "tst_categories_predef");
+define("TBL_RACE_CARS", "tst_race_cars");
+define("TBL_RACE_CAR_PEOPLE", "tst_race_car_people");
