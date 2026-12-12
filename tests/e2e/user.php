@@ -134,8 +134,9 @@ check("disabling races resets days_before", [$status, $mailinfo(MEMBER)["daysbef
 check("invalid email -> 400", $status, 400);
 [$status] = http("POST", "/e2e/user/notify", $t[MEMBER], ["notify_type" => 3, "email" => null]);
 check("email null: default email, email notifications off", [$status, $mailinfo(MEMBER)["email"], $mailinfo(MEMBER)["notify_type"]], [200, "e2e_member@e2e.local", 2]);
+q("UPDATE tst_xmailinfo SET notify_type = 7 WHERE id_user = ?", MEMBER);
 [$status] = http("POST", "/e2e/user/notify", $t[MEMBER], ["email" => null]);
-known_bug("email null without notify_type", $status, 200, "notify_update() does \$input[\"notify_type\"] &= ~1 on a missing key, PHP warning -> 500");
+check("email null without notify_type: only the email bit off", [$status, (int)$mailinfo(MEMBER)["notify_type"]], [200, 6]);
 [$status, $json] = http("POST", "/e2e/user/notify", $t[REGISTRATOR], ["send_internal_entry_expired" => true]);
 check("registrator sets send_internal_entry_expired", [$status, $json["pushed"] ?? null, $mailinfo(REGISTRATOR)["active_rg"] ?? null], [200, ["active_rg"], 1]);
 [$status, $json] = http("POST", "/e2e/user/notify", $t[FIN], ["send_member_minus" => true]);

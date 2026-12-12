@@ -379,6 +379,11 @@ class User implements Endpoint {
         if (array_key_exists("email", $input) && $input["email"] === null) {
             // if email is null then use default email and disable email notifications
             $input["email"] = $defaults["email"];
+            if (!isset($input["notify_type"])) {
+                // not sent: start from the stored value, so only the email bit changes
+                $current = Database::fetch_assoc("SELECT notify_type FROM `" . Tables::$TBL_MAILINFO . "` WHERE id_user = ?", Session::$user_id);
+                $input["notify_type"] = (int)($current["notify_type"] ?? 0);
+            }
             $input["notify_type"] &= ~1;
         }
 
