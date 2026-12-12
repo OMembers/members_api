@@ -9,7 +9,7 @@ $clubs = array_column($json ?? [], "clubname");
 check("GET /clubs lists both e2e clubs", [$status, in_array("e2e", $clubs, true), in_array("e2elegacy", $clubs, true)], [200, true, true]);
 [$status, , $raw] = http("GET", "/e2e/");
 check("club welcome page", [$status, str_contains($raw, "Welcome")], [200, true]);
-known_bug("welcome page names the club", str_contains($raw, "<b>e2e</b>"), true, "the closure gets the first route parameter, i.e. the API version (\"of <b>3</b>\")");
+check("welcome page names the club", str_contains($raw, "<b>e2e</b>"), true);
 [$status] = http("GET", "/nosuchclub/races");
 check("unknown club -> 404", $status, 404);
 [$status, , $raw] = http("GET", "/e2e/system/");

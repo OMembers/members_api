@@ -34,7 +34,8 @@ Router::partialGroup("/{clubname}", function ($clubname) {
     request()->clubname = $clubname;
 
     Router::group(["middleware" => ConfigLoader::class], function () {
-        Router::form("/", function ($clubname) {
+        Router::form("/", function () {
+            $clubname = request()->clubname;
             // put this into ConfigLoader, so request()->debug is set correctly
             return "<h1>Welcome, traveler!</h1><p>You have just landed on the REST APIv3 of <b>" . $clubname . "</b>.</p>\n<pre>request()->debug = " . (request()->debug ? "true" : "false") . "</pre>";
         });
