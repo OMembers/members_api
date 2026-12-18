@@ -28,6 +28,21 @@ check("races of a user", [$status, $json], [200, [["race_id" => 9101, "name" => 
 $listed = ids($json, "user_id");
 check("list: visible users, hidden ones left out", [$status, in_array(MEMBER, $listed, true), in_array(HIDDEN, $listed, true)], [200, true, false]);
 
+$list_types = function (string $club, int $as) use ($tokens) {
+    [$status, $json] = http("GET", "/$club/user/list", $tokens[$club][$as]);
+    $types = [];
+    foreach ($json ?? [] as $user) {
+        $types[$user["user_id"]] = array_key_exists("finance_type", $user) ? $user["finance_type"] : "missing";
+    }
+    // array_key_exists, not ??: a null type must not read as "absent"
+    return [$status, ...array_map(fn($id) => array_key_exists($id, $types) ? $types[$id] : "absent", [MEMBER, OVECKA, GROUPIE])];
+};
+check("list finance_type for finance: set / unset / deleted type", $list_types("e2e", FIN), [200, 9401, null, null]);
+check("list finance_type for big manager + finance", $list_types("e2e", BIGFIN), [200, 9401, null, null]);
+check("list finance_type hidden from a plain member", $list_types("e2e", MEMBER), [200, null, null, null]);
+check("list finance_type hidden from big manager without finance", $list_types("e2e", BIG), [200, null, null, null]);
+check("list finance_type null when finances disabled", $list_types("e2enofin", FIN), [200, null, null, null]);
+
 section("user: profile");
 $profile = fn(int $user, int $as) => http("GET", "/e2e/user/$user/profile", $t[$as]);
 [$status, $json] = $profile(MEMBER, MEMBER);
@@ -35,6 +50,12 @@ check("own profile", [$status, $json["user_id"] ?? null, $json["email"] ?? null,
     [200, MEMBER, "e2e_member@e2e.local", false, false]);
 [$status, $json] = http("GET", "/e2e/user/profile", $t[MEMBER]);
 check("GET /user/profile", [$status, $json["user_id"] ?? null], [200, MEMBER]);
+[, $json] = $profile(MEMBER, MEMBER);
+check("own profile has finance_type", $json["finance_type"] ?? "missing", 9401);
+[, $json] = $profile(OVECKA, CHIEF);
+check("profile finance_type unset -> null", array_key_exists("finance_type", $json ?? []) ? $json["finance_type"] : "missing", null);
+[, $json] = http("GET", "/e2enofin/user/profile", $tokens["e2enofin"][MEMBER]);
+check("profile finance_type null when finances disabled", array_key_exists("finance_type", $json ?? []) ? $json["finance_type"] : "missing", null);
 [$status, $json] = http("GET", "/e2e/user/", $t[MEMBER]);
 check("GET /user/ (deprecated)", [$status, $json["user_id"] ?? null], [200, MEMBER]);
 check("chief reads ovecka profile", status($profile(OVECKA, CHIEF)), 200);

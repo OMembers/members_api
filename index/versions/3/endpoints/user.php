@@ -162,6 +162,12 @@ class User implements Endpoint {
             throw new ApiException("User not found.", 404);
         }
 
+        $finance_type = null;
+        if (Config::$g_enable_finances) {
+            $type = Database::fetch_assoc("SELECT id FROM `" . Tables::$TBL_FINANCE_TYPES . "` WHERE id = ?", $output["finance_type"]);
+            $finance_type = $type === null ? null : (int)$type["id"];
+        }
+
         response()->json([
             "user_id"       => $output["id"],
             "name"          => $output["jmeno"],
@@ -184,6 +190,7 @@ class User implements Endpoint {
 
             "chief_id"      => $output["chief_id"],
             "chief_pay"     => $output["chief_pay"],
+            "finance_type"  => $finance_type,
 
             "licence_ob"    => $output["lic"], // licence ob
             "licence_lob"   => $output["lic_lob"], // licence lob
@@ -442,23 +449,31 @@ class User implements Endpoint {
 
     public static function list() {
         // phone only for clubs with the member directory enabled
-        $phone = Config::$g_app_member_contacts ? "tel_mobil AS phone," : "";
+        $phone = Config::$g_app_member_contacts ? "u.tel_mobil AS phone," : "";
+        // fee type only for finance managers, and only when finances are enabled
+        $finance_type = Config::$g_enable_finances && Session::$policy_fin ? "ft.id" : "NULL";
 
         $result = Database::fetch_assoc_all(
             "SELECT
-                id AS user_id,
-                prijmeni AS surname,
-                jmeno AS name,
-                sort_name,
-                si_chip,
-                reg,
+                u.id AS user_id,
+                u.prijmeni AS surname,
+                u.jmeno AS name,
+                u.sort_name,
+                u.si_chip,
+                u.reg,
                 $phone
-                chief_id,
-                chief_pay
-            FROM `" . Tables::$TBL_USER . "`
-            WHERE hidden = 0
-            ORDER BY prijmeni ASC"
+                u.chief_id,
+                u.chief_pay,
+                $finance_type AS finance_type
+            FROM `" . Tables::$TBL_USER . "` AS u
+            LEFT JOIN `" . Tables::$TBL_FINANCE_TYPES . "` AS ft ON ft.id = u.finance_type
+            WHERE u.hidden = 0
+            ORDER BY u.prijmeni ASC"
         );
+
+        foreach ($result as $i => $row) {
+            $result[$i]["finance_type"] = $row["finance_type"] === null ? null : (int)$row["finance_type"];
+        }
 
         response()->json($result);
     }

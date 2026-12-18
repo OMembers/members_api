@@ -129,7 +129,7 @@ const GROUPIE = 9012;     // in CHIEF's group (chief_id) but pays alone (chief_p
 
 // id => [login, chief_id, policy_mng, policy_regs, policy_fin, policy_adm, extra tst_users columns]
 $users = [
-    MEMBER => ["e2e_member", 0, 0, 0, 0, 0, []],
+    MEMBER => ["e2e_member", 0, 0, 0, 0, 0, ["finance_type" => 9401]],
     CHIEF => ["e2e_chief", 0, 2, 0, 0, 0, []],
     OVECKA => ["e2e_ovecka", CHIEF, 0, 0, 0, 0, []],
     REGISTRATOR => ["e2e_regs", 0, 0, 1, 0, 0, []],
@@ -140,7 +140,7 @@ $users = [
     LOCKED => ["e2e_locked", 0, 0, 0, 0, 0, []],
     ENTRY_LOCKED => ["e2e_entrylocked", 0, 0, 0, 0, 0, ["entry_locked" => 1]],
     HIDDEN => [null, 0, 0, 0, 0, 0, ["hidden" => 1]],
-    GROUPIE => [null, CHIEF, 0, 0, 0, 0, ["chief_pay" => null]],
+    GROUPIE => [null, CHIEF, 0, 0, 0, 0, ["chief_pay" => null, "finance_type" => 9499]],
 ];
 
 $cars = row("SHOW TABLES LIKE 'tst_race_cars'") !== null;
