@@ -77,6 +77,7 @@ class Finances implements Endpoint {
         foreach ($types as &$type) {
             $type["id"] = (int)$type["id"];
         }
+        unset($type);
 
         response()->json($types);
     }

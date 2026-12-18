@@ -78,7 +78,7 @@ Skratka — zavolá `user_profile(Session::$user_id)`.
 Vráti kompletný profil používateľa (osobné údaje).
 
 - **Prístup:** `policy_mng_big` alebo `policy_sadm` (malý admin), alebo `SessionUtils::is_managing_this_user($user_id)` (seba alebo niekoho, koho spravuje — pravdepodobne cez `chief_id`). Inak `403`.
-- Vracia okrem iného: kontakt (email, 3× telefón), adresu, dátum narodenia, rodné číslo (citlivý osobný údaj), národnosť, `chief_id`/`chief_pay`, tri licencie (`licence_ob`, `licence_lob`, `licence_mtbo` — pravdepodobne licencie na orientačný beh, lyžiarsky orientačný beh a MTB orienteering), a príznaky `is_hidden`, `is_entry_locked`.
+- Vracia okrem iného: kontakt (email, 3× telefón), adresu, dátum narodenia, rodné číslo (citlivý osobný údaj), národnosť, `chief_id`/`chief_pay`, tri licencie (`licence_ob`, `licence_lob`, `licence_mtbo` — pravdepodobne licencie na orientačný beh, lyžiarsky orientačný beh a MTB orienteering), a príznaky `is_hidden`, `is_entry_locked`, a `finance_type` (int|null — id typu príspevku, pozri `GET /finances/types`; `null`, ak nie je nastavený, typ už neexistuje alebo sú financie vypnuté; vidí ho každý, kto smie čítať profil).
 
 ### `my_profile_update()`
 
@@ -127,6 +127,7 @@ Vráti defaultné hodnoty pre nový záznam v `TBL_MAILINFO` (email z profilu, 3
 Vráti zoznam všetkých neskrytých (`hidden = 0`) používateľov, zoradený podľa priezviska. Mobil (`phone`) obsahuje len ak má klub zapnuté `$g_app_member_contacts`.
 
 - **Prístup:** iba `AuthRequired` — žiadna ďalšia kontrola. Kompletný adresár používateľov je dostupný komukoľvek prihlásenému.
+- Každá položka má `finance_type` (int|null): vyplnené len pre volajúceho s `policy_fin`, inak `null`; `null` aj ak nie je nastavený, typ už neexistuje alebo sú financie vypnuté.
 
 ### `user_races($user_id)`
 
@@ -292,7 +293,8 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
   "licence_lob": null,
   "licence_mtbo": null,
   "is_hidden": false,
-  "is_entry_locked": false
+  "is_entry_locked": false,
+  "finance_type": 9401
 }
 ```
 
@@ -532,7 +534,8 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
     "reg": "SVK12345",
     "phone": "+421900000000",
     "chief_id": null,
-    "chief_pay": null
+    "chief_pay": null,
+    "finance_type": null
   }
 ]
 ```

@@ -451,7 +451,9 @@ class User implements Endpoint {
         // phone only for clubs with the member directory enabled
         $phone = Config::$g_app_member_contacts ? "u.tel_mobil AS phone," : "";
         // fee type only for finance managers, and only when finances are enabled
-        $finance_type = Config::$g_enable_finances && Session::$policy_fin ? "ft.id" : "NULL";
+        $with_type = Config::$g_enable_finances && Session::$policy_fin;
+        $finance_type = $with_type ? "ft.id" : "NULL";
+        $type_join = $with_type ? "LEFT JOIN `" . Tables::$TBL_FINANCE_TYPES . "` AS ft ON ft.id = u.finance_type" : "";
 
         $result = Database::fetch_assoc_all(
             "SELECT
@@ -466,7 +468,7 @@ class User implements Endpoint {
                 u.chief_pay,
                 $finance_type AS finance_type
             FROM `" . Tables::$TBL_USER . "` AS u
-            LEFT JOIN `" . Tables::$TBL_FINANCE_TYPES . "` AS ft ON ft.id = u.finance_type
+            $type_join
             WHERE u.hidden = 0
             ORDER BY u.prijmeni ASC"
         );

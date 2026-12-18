@@ -54,6 +54,12 @@ check("GET /user/profile", [$status, $json["user_id"] ?? null], [200, MEMBER]);
 check("own profile has finance_type", $json["finance_type"] ?? "missing", 9401);
 [, $json] = $profile(OVECKA, CHIEF);
 check("profile finance_type unset -> null", array_key_exists("finance_type", $json ?? []) ? $json["finance_type"] : "missing", null);
+[, $json] = $profile(GROUPIE, CHIEF);
+check("profile finance_type dangling type -> null (chief reads groupie)", [status($profile(GROUPIE, CHIEF)), array_key_exists("finance_type", $json ?? []) ? $json["finance_type"] : "missing"], [200, null]);
+foreach ([BIG => "big manager", SADM => "small admin"] as $who => $label) {
+    [, $json] = $profile(MEMBER, $who);
+    check("$label reads member profile finance_type", $json["finance_type"] ?? "missing", 9401);
+}
 [, $json] = http("GET", "/e2enofin/user/profile", $tokens["e2enofin"][MEMBER]);
 check("profile finance_type null when finances disabled", array_key_exists("finance_type", $json ?? []) ? $json["finance_type"] : "missing", null);
 [$status, $json] = http("GET", "/e2e/user/", $t[MEMBER]);

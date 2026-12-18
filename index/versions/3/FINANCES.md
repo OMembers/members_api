@@ -15,6 +15,7 @@ Všetky routy sú pod prefixom `/finances`.
 | GET    | `/`                       | `my_overview`     | áno  |
 | GET    | `/user`                   | `my_overview`     | áno  |
 | GET    | `/user/{user_id}`         | `user_overview`   | áno  |
+| GET    | `/types`                  | `types`           | áno  |
 | GET    | `/history`                | `history`         | áno  |
 | GET    | `/{fin_id}`               | `detail`          | áno  |
 | GET    | `/{fin_id}/claim/history` | `claim_history`   | áno  |
@@ -42,6 +43,13 @@ Vráti súhrn (`total`) súm za daného používateľa, zoskupený podľa použ�
 
 - **Prístup:** povolené je pozrieť si vlastný prehľad, alebo prehľad iného používateľa len ak má volajúci právo `Session::$MASK_FIN` (financník). Inak `403`.
 - **SQL logika:** sčíta všetky nestornované (`storno IS NULL`) platby, kde je používateľ buď priamym platiteľom (`id_users_user`), alebo "pastierom" (`chief_pay`) iného používateľa — v internom slangu vzťah **pastier a ovečky**, napr. rodič platiaci za dieťa. V odpovedi sa tak môžu objaviť aj riadky "oveciek", za ktoré `chief_pay` používateľ platí.
+
+### `types()`
+
+Vráti zoznam typov oddílových príspevkov (`GET /finances/types`).
+
+- **Prístup:** ktorýkoľvek prihlásený používateľ.
+- Vracia `[{id, name, description}]` zoradené podľa `id`; `[]`, ak má klub vypnuté financie (`$g_enable_finances`).
 
 ### `history()`
 

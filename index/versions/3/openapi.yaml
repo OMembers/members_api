@@ -1859,7 +1859,7 @@ components:
         si_chip: { type: integer, nullable: true }
         chief_id: { type: integer, nullable: true }
         chief_pay: { type: integer, nullable: true }
-        finance_type: { type: integer, nullable: true, description: "Fee type id (see /finances/types); null when unset or finances disabled." }
+        finance_type: { type: integer, nullable: true, description: "Fee type id (see /finances/types); null when unset or finances disabled. Visible to whoever may read the profile (self, managed members, big manager, small admin)." }
         licence_ob: { type: string, nullable: true }
         licence_lob: { type: string, nullable: true }
         licence_mtbo: { type: string, nullable: true }

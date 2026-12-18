@@ -1,6 +1,6 @@
 <?php
 
-// members_api e2e club "e2enofin": race and entry tables are per club, the rest is shared.
+// members_api e2e club "e2enofin": uses the same tst_* tables as club "e2e".
 
 define("TBL_RACE", "tst_zavod");
 define("TBL_ZAVXUS", "tst_zavxus");
