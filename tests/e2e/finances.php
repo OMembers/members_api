@@ -128,3 +128,17 @@ check("invalid amount error names the key", $json[1]["error"] ?? null, "Invalid 
 $imported = row("SELECT id_users_editor, id_users_user, id_zavod, amount, note, date FROM tst_finance WHERE id = ?", (int)($json[0]["id"] ?? 0));
 check("imported payment stored, editor defaults to caller",
     $imported, ["id_users_editor" => BIGFIN, "id_users_user" => REGISTRATOR, "id_zavod" => 9101, "amount" => -42, "note" => "E2E import", "date" => $today]);
+
+section("finances: types");
+[$status] = http("GET", "/e2e/finances/types");
+check("types without token -> 401", $status, 401);
+[$status, $json] = http("GET", "/e2e/finances/types", $t[MEMBER]);
+$fixture = array_values(array_filter($json ?? [], fn($type) => $type["id"] >= 9401 && $type["id"] <= 9499));
+check("types: any member, fixture types with exact shape", [$status, $fixture],
+    [200, [["id" => 9401, "name" => "E2E type A", "description" => "E2E popis A"], ["id" => 9402, "name" => "E2E type B", "description" => ""]]]);
+$type_ids = array_column($json ?? [], "id");
+$sorted = $type_ids;
+sort($sorted);
+check("types ordered by id", $type_ids, $sorted);
+[$status, $json] = http("GET", "/e2enofin/finances/types", $tokens["e2enofin"][MEMBER]);
+check("types: finances disabled -> empty list", [$status, $json], [200, []]);

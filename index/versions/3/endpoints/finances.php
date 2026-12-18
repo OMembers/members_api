@@ -27,6 +27,7 @@ class Finances implements Endpoint {
                 Router::get("/user", [static::class, "my_overview"]);
                 Router::get("/user/{user_id}", [static::class, "user_overview"])->where($user_id);
                 Router::get("/history", [static::class, "history"]);
+                Router::get("/types", [static::class, "types"]);
                 Router::get("/{fin_id}", [static::class, "detail"])->where($fin_id);
                 Router::get("/{fin_id}/claim/history", [static::class, "claim_history"])->where($fin_id);
                 Router::post("/{fin_id}/claim/message", [static::class, "claim_message"])->where($fin_id);
@@ -62,6 +63,22 @@ class Finances implements Endpoint {
         if (!$is_own) {
             throw new ApiException("This transaction is not yours and you do not have finance permissions.", 403);
         }
+    }
+
+    public static function types(): void {
+        if (!Config::$g_enable_finances) {
+            response()->json([]);
+            return;
+        }
+
+        $types = Database::fetch_assoc_all(
+            "SELECT id, nazev AS name, popis AS description FROM `" . Tables::$TBL_FINANCE_TYPES . "` ORDER BY id"
+        );
+        foreach ($types as &$type) {
+            $type["id"] = (int)$type["id"];
+        }
+
+        response()->json($types);
     }
 
     public static function my_overview() {

@@ -1339,6 +1339,25 @@ paths:
         "401":
           $ref: "#/components/responses/Unauthorized"
 
+  /{club}/finances/types:
+    get:
+      tags: [Finances]
+      operationId: getClubFinanceTypes
+      summary: Club fee types (typ příspěvku).
+      description: Any authenticated user. Empty when finances are disabled for the club.
+      parameters:
+        - $ref: "#/components/parameters/Club"
+      responses:
+        "200":
+          description: Fee types, ordered by id.
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/FinanceType" }
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
   /{club}/finances/{fin_id}:
     get:
       tags: [Finances]
@@ -1972,6 +1991,13 @@ components:
         user_id: { type: integer }
         sort_name: { type: string }
         total: { type: integer }
+
+    FinanceType:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string }
 
     FinanceHistoryItem:
       type: object

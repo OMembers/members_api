@@ -14,7 +14,7 @@ services:
       context: docker/e2e
     environment:
       TZ: UTC # the API must not depend on the server timezone
-      MEMBERS_API_CLUBS: e2e,e2elegacy,e2enoflag
+      MEMBERS_API_CLUBS: e2e,e2elegacy,e2enoflag,e2enofin
       E2E_DB_HOST: db
       E2E_DB_USER: root
       E2E_DB_PASSWORD: e2e-root
@@ -48,6 +48,13 @@ services:
       - ${MEMBERS_DIR:-../members}/www/cfg/_uc.php:/var/www/html/api/e2enoflag/cfg/_uc.php:ro
       - ${MEMBERS_DIR:-../members}/www/cfg/race_enums.php:/var/www/html/api/e2enoflag/cfg/race_enums.php:ro
       - ${MEMBERS_DIR:-../members}/www/cfg/session_enums.php:/var/www/html/api/e2enoflag/cfg/session_enums.php:ro
+      # club "e2enofin": same tables as "e2e", g_enable_finances = false
+      - ./docker/e2e/clubs/e2enofin/cfg/_cfg.php:/var/www/html/api/e2enofin/cfg/_cfg.php:ro
+      - ./docker/e2e/clubs/e2enofin/cfg/_tables.php:/var/www/html/api/e2enofin/cfg/_tables.php:ro
+      - ${MEMBERS_DIR:-../members}/docker/config/autotest/_globals.php:/var/www/html/api/e2enofin/cfg/_globals.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/_uc.php:/var/www/html/api/e2enofin/cfg/_uc.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/race_enums.php:/var/www/html/api/e2enofin/cfg/race_enums.php:ro
+      - ${MEMBERS_DIR:-../members}/www/cfg/session_enums.php:/var/www/html/api/e2enofin/cfg/session_enums.php:ro
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/debug/3/clubs >/dev/null"]
       interval: 2s

@@ -2,7 +2,7 @@
 // Shared helpers and fixture users for the e2e suite (included by run.php, not run alone).
 //
 // Fixture id ranges (all removed first, so the suite can be re-run on the same database):
-//   users / accounts 9001-9019, races 9101-9199, payments 9301-9399.
+//   users / accounts 9001-9019, races 9101-9199, payments 9301-9399, finance types 9401-9499.
 
 if (PHP_SAPI !== "cli") {
     http_response_code(404);
@@ -154,6 +154,7 @@ q("DELETE FROM tst_zavod WHERE id BETWEEN 9101 AND 9199");
 q("DELETE FROM lgc_zavod WHERE id BETWEEN 9101 AND 9199");
 q("DELETE FROM tst_claim WHERE payment_id BETWEEN 9301 AND 9399 OR user_id BETWEEN 9001 AND 9019");
 q("DELETE FROM tst_finance WHERE id BETWEEN 9301 AND 9399 OR id_users_user BETWEEN 9001 AND 9019");
+q("DELETE FROM tst_finance_types WHERE id BETWEEN 9401 AND 9499");
 q("DELETE FROM tst_xmailinfo WHERE id_user BETWEEN 9001 AND 9019");
 q("DELETE FROM tokens WHERE user_id BETWEEN 9001 AND 9019");
 q("DELETE FROM tst_accounts WHERE id BETWEEN 9001 AND 9019");
@@ -174,6 +175,8 @@ foreach ($users as $id => [$login, $chief, $mng, $regs, $fin, $adm, $extra]) {
     }
 }
 
+q("INSERT INTO tst_finance_types (id, nazev, popis) VALUES (9401, 'E2E type A', 'E2E popis A'), (9402, 'E2E type B', '')");
+
 // tokens are per club (each club signs with its own JWT secret); $devices[club][user] = device uuid
 $tokens = [];
 $devices = [];
@@ -183,7 +186,7 @@ function login(string $club, string $login): array {
 }
 
 section("login (fixture users)");
-foreach (["e2e", "e2elegacy"] as $club) {
+foreach (["e2e", "e2elegacy", "e2enofin"] as $club) {
     foreach ($users as $id => [$login]) {
         if ($login === null) continue;
         [$status, $json] = login($club, $login);
