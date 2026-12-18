@@ -450,11 +450,6 @@ class User implements Endpoint {
     public static function list() {
         // phone only for clubs with the member directory enabled
         $phone = Config::$g_app_member_contacts ? "u.tel_mobil AS phone," : "";
-        // fee type only for finance managers, and only when finances are enabled
-        $with_type = Config::$g_enable_finances && Session::$policy_fin;
-        $finance_type = $with_type ? "ft.id" : "NULL";
-        $type_join = $with_type ? "LEFT JOIN `" . Tables::$TBL_FINANCE_TYPES . "` AS ft ON ft.id = u.finance_type" : "";
-
         $result = Database::fetch_assoc_all(
             "SELECT
                 u.id AS user_id,
@@ -466,15 +461,30 @@ class User implements Endpoint {
                 $phone
                 u.chief_id,
                 u.chief_pay,
-                $finance_type AS finance_type
+                NULL AS finance_type
             FROM `" . Tables::$TBL_USER . "` AS u
-            $type_join
             WHERE u.hidden = 0
             ORDER BY u.prijmeni ASC"
         );
 
-        foreach ($result as $i => $row) {
-            $result[$i]["finance_type"] = $row["finance_type"] === null ? null : (int)$row["finance_type"];
+        // fee type only for finance managers, and only when finances are enabled;
+        // a type that no longer exists reads as null
+        if (Config::$g_enable_finances && Session::$policy_fin) {
+            $rows = Database::fetch_assoc_all(
+                "SELECT
+                    u.id AS user_id,
+                    ft.id AS finance_type
+                FROM `" . Tables::$TBL_USER . "` AS u
+                JOIN `" . Tables::$TBL_FINANCE_TYPES . "` AS ft ON ft.id = u.finance_type
+                WHERE u.hidden = 0"
+            );
+
+            $types = array_column($rows, "finance_type", "user_id");
+
+            foreach ($result as $i => $row) {
+                $type = $types[$row["user_id"]] ?? null;
+                $result[$i]["finance_type"] = $type === null ? null : (int)$type;
+            }
         }
 
         response()->json($result);
