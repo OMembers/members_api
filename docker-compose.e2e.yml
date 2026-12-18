@@ -55,6 +55,10 @@ services:
       - ${MEMBERS_DIR:-../members}/www/cfg/_uc.php:/var/www/html/api/e2enofin/cfg/_uc.php:ro
       - ${MEMBERS_DIR:-../members}/www/cfg/race_enums.php:/var/www/html/api/e2enofin/cfg/race_enums.php:ro
       - ${MEMBERS_DIR:-../members}/www/cfg/session_enums.php:/var/www/html/api/e2enofin/cfg/session_enums.php:ro
+    # the bind-mounted repo is owned by the host user, so www-data cannot write to .logging;
+    # give it a writable in-container dir instead (logs: docker compose ... exec api ls -R .logging)
+    tmpfs:
+      - /var/www/html/api/debug/.logging:mode=1777
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS http://127.0.0.1/api/debug/3/clubs >/dev/null"]
       interval: 2s
