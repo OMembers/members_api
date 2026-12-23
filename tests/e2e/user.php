@@ -105,7 +105,7 @@ check("modify log written", row("SELECT 1 AS ok FROM tst_modify_log WHERE `table
 
 section("user: policies");
 $policies = fn(int $as) => http("GET", "/e2e/user/policies", $t[$as])[1];
-check("member policies", $policies(MEMBER), ["policy_adm" => false, "policy_adm_small" => false, "policy_news" => false, "policy_regs" => false, "policy_fin" => false, "policy_mng_big" => false, "policy_mng_small" => false]);
+check("member policies", $policies(MEMBER), ["policy_adm" => false, "policy_adm_small" => false, "policy_news" => false, "policy_regs" => false, "policy_fin" => false, "policy_mng_big" => false, "policy_mng_small" => false, "finances_enabled" => true]);
 check("small manager", [$policies(CHIEF)["policy_mng_small"] ?? null, $policies(CHIEF)["policy_mng_big"] ?? null], [true, false]);
 check("big manager implies small", [$policies(BIG)["policy_mng_small"] ?? null, $policies(BIG)["policy_mng_big"] ?? null], [true, true]);
 check("finance", $policies(FIN)["policy_fin"] ?? null, true);
@@ -113,6 +113,8 @@ check("registrator", $policies(REGISTRATOR)["policy_regs"] ?? null, true);
 check("small admin", [$policies(SADM)["policy_adm_small"] ?? null, $policies(SADM)["policy_adm"] ?? null], [true, false]);
 [$status] = http("GET", "/e2e/user/" . MEMBER . "/policies", $t[BIG]);
 check("policies of another user: not implemented -> 404", $status, 404);
+[$status, $json] = http("GET", "/e2enofin/user/policies", $tokens["e2enofin"][MEMBER]);
+check("nofin: finances_enabled false", [$status, $json["finances_enabled"] ?? null], [200, false]);
 
 section("user: devices");
 $mine = $devices["e2e"][MEMBER];

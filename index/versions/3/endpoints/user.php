@@ -114,6 +114,7 @@ class User implements Endpoint {
             "policy_fin" => Session::$policy_fin,
             "policy_mng_big" => Session::$policy_mng_big,
             "policy_mng_small" => Session::$policy_mng_small,
+            "finances_enabled" => (bool)Config::$g_enable_finances,
         ]);
     }
 

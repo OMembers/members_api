@@ -1900,6 +1900,9 @@ components:
         policy_fin: { type: boolean }
         policy_mng_big: { type: boolean }
         policy_mng_small: { type: boolean }
+        finances_enabled:
+          type: boolean
+          description: Whether the club has finances turned on (`$g_enable_finances`).
 
     FlagOption:
       type: object
