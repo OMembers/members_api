@@ -146,7 +146,7 @@ class RaceUtils {
 
         $sport = null;
         for ($i = 0; $i < Enums::$g_racetype_cnt; $i++) {
-            if (Enums::$g_racetype[$i]["enum"] == $result["typ0"]) {
+            if (Enums::$g_racetype[$i]["enum"] == $result["typ"]) {
                 $sport = Enums::$g_racetype[$i]["nm"];
                 break;
             }
