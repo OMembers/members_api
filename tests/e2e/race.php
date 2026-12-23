@@ -51,6 +51,7 @@ $stored = fn(string $table, int $race, int $user) => row("SELECT kat, termin, tr
 echo "\nexact club: race info\n";
 [$status, $race] = http("GET", "/e2e/race/9101");
 check("detail 200", $status, 200);
+check("sport from typ", $race["sport"] ?? null, "OB");
 check("entry_term open", $race["entry_term"] ?? null, 1);
 check("entry_deadlines exact", $race["entry_deadlines"] ?? null, [iso($now + 3 * $d)]);
 check("transport open, inherits prihlasky1", [$race["transport_open"] ?? null, $race["transport_deadline"] ?? null], [true, iso($now + 3 * $d)]);
