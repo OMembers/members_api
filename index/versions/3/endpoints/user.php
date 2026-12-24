@@ -226,7 +226,7 @@ class User implements Endpoint {
         $input->add("address", "adresa", nullable: true);
         $input->add("city", "mesto", nullable: true);
         $input->add("email", "email", filter: FILTER_VALIDATE_EMAIL, nullable: true);
-        $input->add("postal_code", "psc", filter: Input::$FILTER_UINT, nullable: true);
+        $input->add("postal_code", "psc", filter: Input::$FILTER_POSTAL_CODE, nullable: true);
         $input->add("phone", "tel_mobil", filter: Input::$FILTER_PHONE, nullable: true);
         $input->add("phone_home", "tel_domu", filter: Input::$FILTER_PHONE, nullable: true);
         $input->add("phone_work", "tel_zam", filter: Input::$FILTER_PHONE, nullable: true);
