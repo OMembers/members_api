@@ -10,6 +10,8 @@ use Core\ApiUndefinedKeyException;
 class Input {
     // placeholders
     public static $FILTER_PHONE = "/^\+?[\d\s]+$/";
+    // digit groups separated by single spaces: "60200", "602 00" (as members usually write it)
+    public static $FILTER_POSTAL_CODE = "/^\d+(?: \d+)*$/";
     public static $FILTER_DEVICE = "/^(?:[0-9a-f]{16}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/";
     public static $FILTER_UUID = "/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/";
     public static $FILTER_ISO_DATE;

@@ -1876,16 +1876,21 @@ components:
         birth_date: { type: string, format: date }
         birth_number: { type: string }
         nationality: { type: string }
-        reg: { type: string }
+        reg: { type: string, nullable: true }
         is_hidden: { type: boolean }
-        address: { type: string }
-        city: { type: string }
-        email: { type: string, format: email }
-        postal_code: { type: string }
-        phone: { type: string, nullable: true }
-        phone_home: { type: string, nullable: true }
-        phone_work: { type: string, nullable: true }
-        si_chip: { type: integer }
+        address: { type: string, nullable: true }
+        city: { type: string, nullable: true }
+        email: { type: string, format: email, nullable: true }
+        postal_code:
+          type: string
+          nullable: true
+          pattern: '^\d+(?: \d+)*$'
+          description: Digit groups separated by single spaces, e.g. "60200" or "602 00".
+          example: "602 00"
+        phone: { type: string, nullable: true, pattern: '^\+?[\d\s]+$' }
+        phone_home: { type: string, nullable: true, pattern: '^\+?[\d\s]+$' }
+        phone_work: { type: string, nullable: true, pattern: '^\+?[\d\s]+$' }
+        si_chip: { type: integer, nullable: true }
         licence_ob: { type: string, nullable: true }
         licence_lob: { type: string, nullable: true }
         licence_mtbo: { type: string, nullable: true }

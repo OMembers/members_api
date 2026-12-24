@@ -318,7 +318,7 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
   "address": "Hlavná 1",
   "city": "Bratislava",
   "email": "jan.novak@example.com",
-  "postal_code": 81101,
+  "postal_code": "811 01",
   "phone": "+421900000000",
   "phone_home": null,
   "phone_work": null,
@@ -334,6 +334,8 @@ Vráti súhrn zariadení za každého neskrytého používateľa: počet zariade
 | `name`, `surname`, `gender`, `birth_date`, `birth_number`, `nationality`, `reg`                                                        | iba `policy_mng_big`/`policy_sadm`  |
 | `is_hidden`                                                                                                                            | iba `MASK_SADM`                     |
 | `address`, `city`, `email`, `postal_code`, `phone`, `phone_home`, `phone_work`, `si_chip`, `licence_ob`, `licence_lob`, `licence_mtbo` | seba/spravovaný, alebo vyššie práva |
+
+`postal_code` sú skupiny číslic oddelené jednou medzerou („81101“ aj „811 01“); uloží sa tak, ako prišlo. `phone*` sú číslice a medzery, voliteľne s `+` na začiatku. Pošli len kľúče, ktoré sa menia: každý poslaný kľúč sa znova overí.
 
 **Output:**
 
